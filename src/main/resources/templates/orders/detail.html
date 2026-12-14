@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(title='Commande ' + ${order.numero})}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <h1 th:text="${order.numero}">CMD-0001</h1>
+        <span class="badge badge-lg" th:text="${order.status}">STATUT</span>
+    </div>
+
+    <section class="detail-block">
+        <h2>Informations generales</h2>
+        <table class="info-table">
+            <tr><th>Client</th><td th:text="${order.client.nom}">Client</td></tr>
+            <tr><th>Date de commande</th><td th:text="${order.dateCommande}">2026-01-01</td></tr>
+            <tr><th>Date de livraison prevue</th><td th:text="${order.dateLivraisonPrevue}">2026-01-15</td></tr>
+            <tr><th>Date de livraison reelle</th>
+                <td th:text="${order.dateLivraisonReelle != null} ? ${order.dateLivraisonReelle} : '-'">-</td></tr>
+            <tr><th>Priorite</th><td th:text="${order.priority}">NORMALE</td></tr>
+            <tr><th>Retard</th>
+                <td th:text="${order.retardEnJours > 0} ? (${order.retardEnJours} + ' jour(s)') : 'Aucun'">Aucun</td></tr>
+        </table>
+    </section>
+
+    <section class="detail-block">
+        <h2>Lignes de commande</h2>
+        <table class="data-table">
+            <thead>
+            <tr><th>Produit</th><th>Quantite</th><th>Taille</th><th>Couleur</th><th>Prix unitaire</th><th>Quantite produite</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="ligne : ${order.lignes}">
+                <td th:text="${ligne.product.nom}">Produit</td>
+                <td th:text="${ligne.quantite}">0</td>
+                <td th:text="${ligne.taille}">-</td>
+                <td th:text="${ligne.couleur}">-</td>
+                <td th:text="${ligne.prixUnitaire}">0.00</td>
+                <td th:text="${ligne.quantiteProduite}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="detail-block">
+        <h2>Workflow de production</h2>
+        <div class="workflow">
+            <div class="workflow-step" th:each="step : ${order.steps}">
+                <h3 th:text="${step.type}">COUPE</h3>
+                <span class="badge" th:text="${step.status}">EN_ATTENTE</span>
+
+                <div th:if="${step.responsable != null}" class="step-info">
+                    <p>Responsable : <span th:text="${step.responsable}"></span></p>
+                    <p th:if="${step.dateDebut != null}">Debut : <span th:text="${step.dateDebut}"></span></p>
+                    <p th:if="${step.dateFinReelle != null}">Fin : <span th:text="${step.dateFinReelle}"></span></p>
+                    <p th:if="${step.status.name() == 'TERMINEE'}">Quantite traitee : <span th:text="${step.quantiteTraitee}"></span></p>
+                    <p th:if="${step.commentaire != null}">Commentaire : <span th:text="${step.commentaire}"></span></p>
+                </div>
+
+                <form th:if="${step.type.name() == 'COUPE' and step.status.name() == 'EN_ATTENTE' and order.status.name() == 'CREEE'}"
+                      th:action="@{/orders/{id}/workflow/start(id=${order.id})}" method="post" class="inline-form">
+                    <input type="text" name="responsable" placeholder="Responsable" required>
+                    <button type="submit" class="btn">Demarrer la production</button>
+                </form>
+
+                <form th:if="${step.status.name() == 'AUTORISEE'}"
+                      th:action="@{/orders/{id}/workflow/steps/{step}/start(id=${order.id}, step=${step.type})}"
+                      method="post" class="inline-form">
+                    <input type="text" name="responsable" placeholder="Responsable" required>
+                    <button type="submit" class="btn">Demarrer cette etape</button>
+                </form>
+
+                <form th:if="${step.status.name() == 'EN_COURS'}"
+                      th:action="@{/orders/{id}/workflow/steps/{step}/complete(id=${order.id}, step=${step.type})}"
+                      method="post" class="inline-form">
+                    <input type="number" name="quantiteTraitee" placeholder="Quantite traitee" required>
+                    <input type="text" name="commentaire" placeholder="Commentaire (optionnel)">
+                    <button type="submit" class="btn">Terminer cette etape</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="detail-block">
+        <h2>Controle qualite</h2>
+        <div th:if="${order.qualityControl != null}">
+            <p>Resultat : <span class="badge" th:text="${order.qualityControl.result}">CONFORME</span></p>
+            <p>Controleur : <span th:text="${order.qualityControl.controleur}"></span></p>
+            <p>Date : <span th:text="${order.qualityControl.dateControle}"></span></p>
+            <p th:if="${order.qualityControl.commentaire != null}">Commentaire : <span th:text="${order.qualityControl.commentaire}"></span></p>
+        </div>
+
+        <form th:if="${order.status.name() == 'EN_CONTROLE_QUALITE'}"
+              th:action="@{/orders/{id}/workflow/quality-control(id=${order.id})}" method="post" class="inline-form">
+            <select name="result" required>
+                <option value="CONFORME">CONFORME</option>
+                <option value="NON_CONFORME">NON_CONFORME</option>
+            </select>
+            <input type="text" name="controleur" placeholder="Controleur" required>
+            <input type="text" name="commentaire" placeholder="Commentaire (optionnel)">
+            <button type="submit" class="btn">Enregistrer le controle</button>
+        </form>
+
+        <p th:if="${order.status.name() != 'EN_CONTROLE_QUALITE' and order.qualityControl == null}">
+            La production doit etre terminee avant le controle qualite.
+        </p>
+    </section>
+
+    <section class="detail-block">
+        <h2>Livraison</h2>
+        <p th:if="${order.status.name() == 'LIVREE'}">
+            Commande livree le <span th:text="${order.dateLivraisonReelle}"></span>.
+        </p>
+        <form th:if="${order.status.name() == 'PRETE_LIVRAISON'}"
+              th:action="@{/orders/{id}/workflow/delivery(id=${order.id})}" method="post" class="inline-form">
+            <button type="submit" class="btn">Confirmer la livraison</button>
+        </form>
+        <p th:if="${order.status.name() == 'NON_CONFORME'}">
+            Commande non conforme : la livraison est bloquee.
+        </p>
+        <p th:if="${order.status.name() != 'LIVREE' and order.status.name() != 'PRETE_LIVRAISON' and order.status.name() != 'NON_CONFORME'}">
+            La commande n'est pas encore prete a etre livree.
+        </p>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

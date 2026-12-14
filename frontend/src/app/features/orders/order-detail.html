@@ -1,0 +1,352 @@
+@if (order.error()) {
+  <div class="empty-page">
+    <span class="empty-page__code">404</span>
+    <h1>Commande introuvable</h1>
+    <a routerLink="/orders" class="btn btn--primary">Retour aux commandes</a>
+  </div>
+} @else if (order.value(); as o) {
+  <header class="page-header">
+    <div>
+      <a routerLink="/orders" class="back-link"><app-icon name="back" /> Commandes</a>
+      <div class="title-row">
+        <h1>{{ o.numero }}</h1>
+        <app-badge kind="order" [value]="o.status" [large]="true" />
+        <app-badge kind="priority" [value]="o.priority" />
+        @if (o.retardEnJours > 0) {
+          <span class="delay-chip">Retard de {{ o.retardEnJours }} jour(s)</span>
+        }
+      </div>
+    </div>
+    @if (auth.canManage() && o.status !== 'LIVREE' && o.status !== 'ANNULEE' && !editing()) {
+      <div class="btn-group">
+        @if (o.status === 'CREEE') {
+          <!-- Production non demarree : modification complete (lignes comprises) ou suppression -->
+          <a [routerLink]="['/orders', o.id, 'edit']" class="btn btn--ghost"><app-icon name="edit" /> Modifier</a>
+          <button type="button" class="btn btn--ghost btn--ghost-danger" [disabled]="!!busy()" (click)="deleteOrder(o)">
+            <app-icon name="trash" /> Supprimer
+          </button>
+        } @else {
+          <button type="button" class="btn btn--ghost" (click)="startEdit(o)"><app-icon name="edit" /> Modifier</button>
+        }
+        <button type="button" class="btn btn--ghost btn--ghost-danger" [disabled]="!!busy()" (click)="cancelOrder(o)">
+          <app-icon name="x" /> Annuler la commande
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (o.status === 'ANNULEE') {
+    <div class="banner banner--muted">
+      <app-icon name="x" />
+      <div>
+        <strong>Commande annulée</strong>
+        <p>Les étapes non terminées sont bloquées ; plus aucune action n'est possible sur cette commande.</p>
+      </div>
+    </div>
+  }
+
+  @if (editing()) {
+    <section class="card card--highlight">
+      <header class="card__header"><h2>Modifier la commande</h2></header>
+      <div class="card__body form-grid form-grid--3">
+        <label class="field">
+          <span class="field__label">Livraison prévue</span>
+          <input type="date" [min]="tomorrow" [(ngModel)]="editDate" />
+        </label>
+        <label class="field">
+          <span class="field__label">Priorité</span>
+          <select [(ngModel)]="editPriority">
+            @for (p of priorities; track p) {
+              <option [ngValue]="p">{{ priorityLabels[p] }}</option>
+            }
+          </select>
+        </label>
+        <div class="field field--actions">
+          <button type="button" class="btn btn--ghost" (click)="editing.set(false)">Annuler</button>
+          <button type="button" class="btn btn--primary" [disabled]="busy() === 'edit' || !editDate()" (click)="saveEdit()">
+            Enregistrer
+          </button>
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (actionError()) {
+    <div class="alert alert--danger alert--dismissible">
+      <span>{{ actionError() }}</span>
+      <button type="button" class="toast__close" aria-label="Fermer" (click)="actionError.set(null)">×</button>
+    </div>
+  }
+
+  <!-- Frise du workflow -->
+  <section class="card">
+    <div class="timeline">
+      @for (node of timeline(); track node.key) {
+        <div class="timeline__node" [class]="'timeline__node timeline__node--' + node.state">
+          <span class="timeline__dot"><app-icon [name]="node.state === 'done' ? 'check' : node.state === 'failed' || node.state === 'blocked' ? 'x' : node.icon" [size]="18" /></span>
+          <span class="timeline__label">{{ node.label }}</span>
+          <span class="timeline__caption">{{ node.caption }}</span>
+        </div>
+      }
+    </div>
+    @if (totals(); as t) {
+      <div class="progress-bar" [attr.aria-label]="'Avancement ' + t.progress + ' %'">
+        <span [style.width.%]="t.progress"></span>
+      </div>
+    }
+  </section>
+
+  <div class="detail-grid">
+    <div class="stack">
+      <!-- Etapes de production -->
+      <section class="card">
+        <header class="card__header"><h2>Production</h2></header>
+        <div class="steps">
+          @for (step of steps(); track step.id) {
+            <article class="step" [class]="'step step--' + step.status">
+              <header class="step__header">
+                <span class="step__icon"><app-icon [name]="stepIcons[step.type]" /></span>
+                <h3>{{ stepLabels[step.type] }}</h3>
+                <app-badge kind="step" [value]="step.status" />
+              </header>
+
+              @if (step.responsable || step.dateDebut) {
+                <dl class="step__meta">
+                  @if (step.responsable) { <div><dt>Responsable</dt><dd>{{ step.responsable }}</dd></div> }
+                  @if (step.dateDebut) { <div><dt>Début</dt><dd>{{ step.dateDebut | date: 'dd/MM/yyyy' }}</dd></div> }
+                  @if (step.dateFinReelle) { <div><dt>Fin</dt><dd>{{ step.dateFinReelle | date: 'dd/MM/yyyy' }}</dd></div> }
+                  @if (step.status === 'TERMINEE') { <div><dt>Quantité traitée</dt><dd>{{ step.quantiteTraitee | number }}</dd></div> }
+                </dl>
+              }
+              @if (step.commentaire) {
+                <p class="step__comment">« {{ step.commentaire }} »</p>
+              }
+
+              <!-- Demarrer la production (COUPE) -->
+              @if (canStartProduction(step, o)) {
+                @if (auth.canOperate()) {
+                  <form class="inline-form" (ngSubmit)="startProduction()">
+                    <input type="text" name="responsable" [(ngModel)]="responsable" placeholder="Responsable" required aria-label="Responsable" />
+                    <button type="submit" class="btn btn--primary" [disabled]="busy() === 'start' || !responsable().trim()">
+                      <app-icon name="play" [size]="14" /> Démarrer la production
+                    </button>
+                  </form>
+                } @else {
+                  <p class="hint">Le démarrage de la production est réservé aux opérateurs.</p>
+                }
+              }
+
+              <!-- Demarrer une etape autorisee -->
+              @if (step.status === 'AUTORISEE') {
+                @if (auth.canOperate()) {
+                  <form class="inline-form" (ngSubmit)="startStep(step.type)">
+                    <input type="text" name="responsable" [(ngModel)]="responsable" placeholder="Responsable" required aria-label="Responsable" />
+                    <button type="submit" class="btn btn--primary" [disabled]="busy() === 'start' || !responsable().trim()">
+                      <app-icon name="play" [size]="14" /> Démarrer l'étape
+                    </button>
+                  </form>
+                } @else {
+                  <p class="hint">En attente d'un opérateur.</p>
+                }
+              }
+
+              <!-- Terminer l'etape en cours -->
+              @if (step.status === 'EN_COURS') {
+                @if (auth.canOperate()) {
+                  <form class="inline-form inline-form--wrap" (ngSubmit)="completeStep(step)">
+                    <label class="field field--compact">
+                      <span class="field__label">Quantité traitée (max {{ maxQuantity(step) | number }})</span>
+                      <input type="number" name="quantite" min="0" [max]="maxQuantity(step)" [(ngModel)]="quantite" required />
+                    </label>
+                    <label class="field field--compact field--grow">
+                      <span class="field__label">Commentaire</span>
+                      <input type="text" name="commentaire" [(ngModel)]="commentaire" placeholder="Optionnel" />
+                    </label>
+                    <button type="submit" class="btn btn--success" [disabled]="busy() === 'complete' || quantite() === null">
+                      <app-icon name="check" [size]="14" /> Terminer l'étape
+                    </button>
+                  </form>
+                } @else {
+                  <p class="hint">Étape en cours de réalisation.</p>
+                }
+              }
+            </article>
+          }
+        </div>
+      </section>
+
+      <!-- Controle qualite -->
+      <section class="card">
+        <header class="card__header"><h2><app-icon name="shield" /> Contrôle qualité</h2></header>
+        <div class="card__body">
+          @if (o.qualityControl; as qc) {
+            <div class="qc-result">
+              <app-badge kind="quality" [value]="qc.result" [large]="true" />
+              <dl class="step__meta">
+                <div><dt>Contrôleur</dt><dd>{{ qc.controleur }}</dd></div>
+                <div><dt>Date</dt><dd>{{ qc.dateControle | date: 'dd/MM/yyyy' }}</dd></div>
+              </dl>
+            </div>
+            @if (qc.commentaire) { <p class="step__comment">« {{ qc.commentaire }} »</p> }
+          }
+
+          @if (o.status === 'EN_CONTROLE_QUALITE') {
+            @if (auth.canManage()) {
+              <form class="stack-sm" (ngSubmit)="submitQualityControl()">
+                <div class="segmented">
+                  <label class="segmented__option segmented__option--success" [class.is-active]="qcResult() === 'CONFORME'">
+                    <input type="radio" name="qcResult" value="CONFORME" [(ngModel)]="qcResult" /> Conforme
+                  </label>
+                  <label class="segmented__option segmented__option--danger" [class.is-active]="qcResult() === 'NON_CONFORME'">
+                    <input type="radio" name="qcResult" value="NON_CONFORME" [(ngModel)]="qcResult" /> Non conforme
+                  </label>
+                </div>
+                <div class="form-grid form-grid--2">
+                  <label class="field">
+                    <span class="field__label">Contrôleur *</span>
+                    <input type="text" name="controleur" [(ngModel)]="controleur" required />
+                  </label>
+                  <label class="field">
+                    <span class="field__label">Commentaire</span>
+                    <input type="text" name="qcCommentaire" [(ngModel)]="qcCommentaire" placeholder="Optionnel" />
+                  </label>
+                </div>
+                <div>
+                  <button type="submit" class="btn btn--primary" [disabled]="busy() === 'qc' || !controleur().trim()">
+                    Enregistrer le contrôle
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <p class="hint">Le contrôle qualité est réservé aux responsables.</p>
+            }
+          } @else if (o.status === 'ANNULEE' && !o.qualityControl) {
+            <p class="muted">Commande annulée : aucun contrôle qualité.</p>
+          } @else if (!o.qualityControl) {
+            <p class="muted">La production doit être terminée avant le contrôle qualité.</p>
+          }
+        </div>
+      </section>
+
+      <!-- Livraison -->
+      <section class="card">
+        <header class="card__header"><h2><app-icon name="truck" /> Livraison</h2></header>
+        <div class="card__body">
+          @switch (o.status) {
+            @case ('LIVREE') {
+              <p class="success-line"><app-icon name="check" /> Commande livrée le {{ o.dateLivraisonReelle | date: 'dd/MM/yyyy' }}.</p>
+            }
+            @case ('PRETE_LIVRAISON') {
+              @if (auth.canManage()) {
+                <form class="inline-form" (ngSubmit)="deliver()">
+                  <label class="field field--compact">
+                    <span class="field__label">Date de livraison</span>
+                    <input type="date" name="deliveryDate" [(ngModel)]="deliveryDate" [max]="today" />
+                  </label>
+                  <button type="submit" class="btn btn--success" [disabled]="busy() === 'delivery'">
+                    <app-icon name="truck" [size]="14" /> Confirmer la livraison
+                  </button>
+                </form>
+              } @else {
+                <p class="hint">Commande prête : la livraison est confirmée par un responsable.</p>
+              }
+            }
+            @case ('NON_CONFORME') {
+              <div class="alert alert--danger">Commande non conforme : la livraison est bloquée.</div>
+            }
+            @case ('ANNULEE') {
+              <p class="muted">Commande annulée : pas de livraison.</p>
+            }
+            @default {
+              <p class="muted">La commande n'est pas encore prête à être livrée.</p>
+            }
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- Colonne laterale -->
+    <aside class="stack">
+      <section class="card">
+        <header class="card__header"><h2>Client</h2></header>
+        <div class="card__body">
+          <p class="client-name">{{ o.client.nom }}</p>
+          <dl class="kv">
+            <dt>Email</dt><dd><a [href]="'mailto:' + o.client.email" class="link">{{ o.client.email }}</a></dd>
+            @if (o.client.telephone) { <dt>Téléphone</dt><dd>{{ o.client.telephone }}</dd> }
+            @if (o.client.adresse) { <dt>Adresse</dt><dd>{{ o.client.adresse }}</dd> }
+          </dl>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card__header"><h2>Dates</h2></header>
+        <div class="card__body">
+          <dl class="kv">
+            <dt>Commande</dt><dd>{{ o.dateCommande | date: 'dd/MM/yyyy' }}</dd>
+            <dt>Livraison prévue</dt>
+            <dd [class.text-danger]="o.retardEnJours > 0">{{ o.dateLivraisonPrevue | date: 'dd/MM/yyyy' }}</dd>
+            <dt>Livraison réelle</dt><dd>{{ o.dateLivraisonReelle ? (o.dateLivraisonReelle | date: 'dd/MM/yyyy') : '—' }}</dd>
+            <dt>Retard</dt><dd>{{ o.retardEnJours > 0 ? o.retardEnJours + ' jour(s)' : 'Aucun' }}</dd>
+          </dl>
+        </div>
+      </section>
+
+      @if (totals(); as t) {
+        <section class="card">
+          <header class="card__header"><h2>Synthèse</h2></header>
+          <div class="card__body">
+            <dl class="kv">
+              <dt>Pièces commandées</dt><dd>{{ t.pieces | number }}</dd>
+              <dt>Pièces produites</dt><dd>{{ t.produced | number }}</dd>
+              <dt>Montant</dt><dd><strong>{{ t.amount | number: '1.2-2' }}</strong></dd>
+              <dt>Avancement</dt><dd>{{ t.progress }} %</dd>
+            </dl>
+          </div>
+        </section>
+      }
+    </aside>
+  </div>
+
+  <!-- Lignes -->
+  <section class="card">
+    <header class="card__header"><h2>Lignes de commande</h2></header>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Produit</th>
+            <th>Taille</th>
+            <th>Couleur</th>
+            <th class="num">Quantité</th>
+            <th class="num">Prix unitaire</th>
+            <th class="num">Total</th>
+            <th>Production</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of o.lignes; track l.id) {
+            <tr>
+              <td><strong>{{ l.product.nom }}</strong><small class="muted ref-inline">{{ l.product.reference }}</small></td>
+              <td>{{ l.taille || '—' }}</td>
+              <td>{{ l.couleur || '—' }}</td>
+              <td class="num">{{ l.quantite | number }}</td>
+              <td class="num">{{ l.prixUnitaire | number: '1.2-2' }}</td>
+              <td class="num">{{ l.quantite * l.prixUnitaire | number: '1.2-2' }}</td>
+              <td>
+                <span class="line-progress">
+                  <span class="mini-progress"><span [style.width.%]="lineProgress(l.quantiteProduite, l.quantite)"></span></span>
+                  <small>{{ l.quantiteProduite ?? 0 | number }} / {{ l.quantite | number }}</small>
+                </span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+} @else {
+  <div class="skeleton skeleton--title"></div>
+  <div class="skeleton skeleton--block"></div>
+  <div class="skeleton skeleton--block"></div>
+}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' - Textile Orders'">Textile Orders</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<nav th:fragment="nav" class="navbar">
+    <a th:href="@{/}" class="brand">Textile Orders</a>
+    <a th:href="@{/orders}">Commandes</a>
+    <a th:href="@{/orders/delayed}">Retards</a>
+    <a th:href="@{/orders/new}">Nouvelle commande</a>
+    <a th:href="@{/clients}">Clients</a>
+    <a th:href="@{/products}">Produits</a>
+    <a th:href="@{/statistics}">Statistiques</a>
+    <span class="nav-user" sec:authorize="isAuthenticated()">
+        <span sec:authentication="name">utilisateur</span>
+        <form th:action="@{/logout}" method="post" class="logout-form">
+            <button type="submit" class="btn-link">Deconnexion</button>
+        </form>
+    </span>
+</nav>
+
+<footer th:fragment="footer" class="footer">
+    <p>Textile Orders &mdash; gestion de production</p>
+</footer>
+</body>
+</html>

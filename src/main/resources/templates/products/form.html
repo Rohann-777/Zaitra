@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(title='Nouveau produit')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<main class="container">
+    <h1>Nouveau produit</h1>
+
+    <form th:action="@{/products}" th:object="${formData}" method="post" class="form">
+        <div class="form-group">
+            <label for="reference">Reference</label>
+            <input type="text" id="reference" th:field="*{reference}" th:classappend="${#fields.hasErrors('reference')} ? 'field-invalid'">
+            <span class="field-error" th:if="${#fields.hasErrors('reference')}" th:errors="*{reference}"></span>
+        </div>
+        <div class="form-group">
+            <label for="nom">Nom</label>
+            <input type="text" id="nom" th:field="*{nom}" th:classappend="${#fields.hasErrors('nom')} ? 'field-invalid'">
+            <span class="field-error" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}"></span>
+        </div>
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" th:field="*{description}"></textarea>
+        </div>
+        <button type="submit" class="btn">Enregistrer</button>
+    </form>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

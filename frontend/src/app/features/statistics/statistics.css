@@ -1,0 +1,200 @@
+/* Graphiques : une seule teinte pour la magnitude (barres), 3 teintes categorielles
+   dans l'ordre fixe pour la barre segmentee. Texte toujours en encre, jamais en couleur de serie. */
+.viz-root {
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme='light'])) .viz-root {
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+  }
+}
+:root[data-theme='dark'] .viz-root {
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.stat-tile__label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.stat-tile__value {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.stat-tile__sub {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* Barres horizontales */
+.hbars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.hbar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.5rem;
+  margin: 0 -0.5rem;
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+}
+.hbar:hover,
+.hbar:focus-visible {
+  background: var(--surface-hover);
+}
+.hbar__label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hbar__track {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  border-left: 1px solid var(--border-strong);
+  height: 24px;
+}
+.hbar__fill {
+  display: block;
+  height: 18px;
+  max-width: calc(100% - 3rem);
+  background: var(--series-1);
+  border-radius: 0 4px 4px 0; /* carre a la ligne de base, arrondi en bout */
+  min-width: 2px;
+}
+.hbar__value {
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+/* Barre segmentee haute (28px max) */
+.seg-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  margin: 0.5rem 0 1.25rem;
+}
+.seg-bar__part {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  border-radius: 4px;
+  text-decoration: none;
+}
+.seg-bar__part--1 { background: var(--series-1); }
+.seg-bar__part--2 { background: var(--series-2); }
+.seg-bar__part--3 { background: var(--series-3); }
+.seg-bar__share {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #0b0b0b; /* lisible (>= 4.5:1) sur les trois teintes, en clair comme en sombre */
+}
+.seg-bar__part:hover,
+.seg-bar__part:focus-visible {
+  filter: brightness(1.08);
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+.legend li strong {
+  margin-left: auto;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.legend__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.legend__swatch--1 { background: var(--series-1); }
+.legend__swatch--2 { background: var(--series-2); }
+.legend__swatch--3 { background: var(--series-3); }
+
+/* Infobulle au survol / focus */
+.viz-tooltip {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.45rem 0.65rem;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-text);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.8rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.hbar .viz-tooltip {
+  left: auto;
+  right: 0.5rem;
+  transform: none;
+}
+.hbar:hover .viz-tooltip,
+.hbar:focus-visible .viz-tooltip,
+.seg-bar__part:hover .viz-tooltip,
+.seg-bar__part:focus-visible .viz-tooltip {
+  display: flex;
+}
+
+@media (max-width: 560px) {
+  .hbar {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+}

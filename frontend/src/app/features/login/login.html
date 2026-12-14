@@ -1,0 +1,57 @@
+<div class="login">
+  <section class="login__panel">
+    <div class="login__brand">
+      <span class="sidebar__logo"><app-icon name="needle" [size]="22" /></span>
+      <strong>Textile Orders</strong>
+    </div>
+
+    <h1>Connexion</h1>
+    <p class="muted">Suivi des commandes, de la coupe à la livraison.</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="form" novalidate>
+      <label class="field">
+        <span class="field__label">Identifiant</span>
+        <input type="text" formControlName="username" autocomplete="username" autofocus />
+        @if (form.controls.username.touched && form.controls.username.invalid) {
+          <span class="field__error">L'identifiant est obligatoire</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="field__label">Mot de passe</span>
+        <input type="password" formControlName="password" autocomplete="current-password" />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="field__error">Le mot de passe est obligatoire</span>
+        }
+      </label>
+
+      @if (error()) {
+        <div class="alert alert--danger">{{ error() }}</div>
+      }
+
+      <button type="submit" class="btn btn--primary btn--block" [disabled]="loading()">
+        {{ loading() ? 'Connexion…' : 'Se connecter' }}
+      </button>
+    </form>
+
+    <div class="login__demo">
+      <span class="field__label">Comptes de démonstration</span>
+      <div class="login__demo-grid">
+        @for (account of demoAccounts; track account.username) {
+          <button type="button" class="demo-account" [disabled]="loading()" (click)="fill(account.username, account.password)">
+            <strong>{{ account.username }}</strong>
+            <small>{{ account.role }}</small>
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <aside class="login__visual" aria-hidden="true">
+    <div class="login__weave"></div>
+    <div class="login__pitch">
+      <h2>Coupe · Couture · Finition</h2>
+      <p>Chaque étape tracée, chaque quantité contrôlée, chaque retard visible.</p>
+    </div>
+  </aside>
+</div>

@@ -1,0 +1,137 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Pilotage</p>
+    <h1>Statistiques de production</h1>
+  </div>
+  <div class="btn-group">
+    <button type="button" class="btn btn--ghost" (click)="showTable.set(!showTable())">
+      {{ showTable() ? 'Afficher les graphiques' : 'Afficher le tableau' }}
+    </button>
+    <button type="button" class="btn btn--ghost" (click)="stats.reload()" [disabled]="stats.isLoading()">Actualiser</button>
+  </div>
+</header>
+
+@if (stats.error()) {
+  <div class="alert alert--danger">Impossible de charger les statistiques.</div>
+} @else if (kpis(); as k) {
+  <section class="stat-tiles">
+    <div class="stat-tile">
+      <span class="stat-tile__label">Commandes</span>
+      <span class="stat-tile__value">{{ k.total | number }}</span>
+      <span class="stat-tile__sub">dont {{ k.active | number }} en cours</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-tile__label">En retard</span>
+      <span class="stat-tile__value">{{ k.delayed | number }}</span>
+      <span class="stat-tile__sub">{{ k.delayedShare | percent: '1.0-0' }} des commandes en cours</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-tile__label">Livrées</span>
+      <span class="stat-tile__value">{{ k.deliveredShare | percent: '1.0-0' }}</span>
+      <span class="stat-tile__sub">du total des commandes</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-tile__label">Taux de conformité</span>
+      <span class="stat-tile__value">{{ k.conformity === null ? '—' : (k.conformity | percent: '1.0-0') }}</span>
+      <span class="stat-tile__sub">sur les commandes contrôlées</span>
+    </div>
+  </section>
+
+  @if (showTable()) {
+    <div class="grid-2">
+      @for (table of [{ title: 'Commandes par statut', rows: byStatus() }, { title: 'Commandes par priorité', rows: byPriority() }]; track table.title) {
+        <section class="card">
+          <header class="card__header"><h2>{{ table.title }}</h2></header>
+          <table class="table">
+            <thead><tr><th>Catégorie</th><th class="num">Nombre</th><th class="num">Part</th></tr></thead>
+            <tbody>
+              @for (row of table.rows; track row.key) {
+                <tr>
+                  <td><a routerLink="/orders" [queryParams]="row.query" class="link">{{ row.label }}</a></td>
+                  <td class="num">{{ row.value | number }}</td>
+                  <td class="num">{{ row.share | percent: '1.0-0' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+    </div>
+  } @else {
+    <div class="grid-2 grid-2--wide-left">
+      <section class="card viz-root">
+        <header class="card__header">
+          <h2>Commandes par statut</h2>
+          <span class="muted small">Cliquer une barre pour filtrer</span>
+        </header>
+        <div class="card__body">
+          <div class="hbars" role="list">
+            @for (row of byStatus(); track row.key) {
+              <a
+                class="hbar"
+                role="listitem"
+                routerLink="/orders"
+                [queryParams]="row.query"
+                [attr.aria-label]="row.label + ' : ' + row.value + ' commande(s), ' + (row.share * 100).toFixed(0) + ' %'"
+              >
+                <span class="hbar__label">{{ row.label }}</span>
+                <span class="hbar__track">
+                  @if (row.value > 0) {
+                    <span class="hbar__fill" [style.width.%]="row.width"></span>
+                  }
+                  <span class="hbar__value">{{ row.value | number }}</span>
+                </span>
+                <span class="viz-tooltip" role="tooltip">
+                  <strong>{{ row.label }}</strong>
+                  <span>{{ row.value | number }} commande(s) · {{ row.share | percent: '1.0-0' }}</span>
+                </span>
+              </a>
+            }
+          </div>
+        </div>
+      </section>
+
+      <section class="card viz-root">
+        <header class="card__header"><h2>Répartition par priorité</h2></header>
+        <div class="card__body">
+          @if (k.total > 0) {
+            <div class="seg-bar" role="img" [attr.aria-label]="'Répartition par priorité'">
+              @for (row of byPriority(); track row.key; let i = $index) {
+                @if (row.value > 0) {
+                  <a
+                    class="seg-bar__part"
+                    [class]="'seg-bar__part seg-bar__part--' + (i + 1)"
+                    [style.flex-grow]="row.value"
+                    routerLink="/orders"
+                    [queryParams]="row.query"
+                    [attr.aria-label]="row.label + ' : ' + row.value + ' (' + (row.share * 100).toFixed(0) + ' %)'"
+                  >
+                    <span class="seg-bar__share">{{ row.share | percent: '1.0-0' }}</span>
+                    <span class="viz-tooltip" role="tooltip">
+                      <strong>{{ row.label }}</strong>
+                      <span>{{ row.value | number }} commande(s) · {{ row.share | percent: '1.0-0' }}</span>
+                    </span>
+                  </a>
+                }
+              }
+            </div>
+          } @else {
+            <p class="muted">Aucune commande.</p>
+          }
+
+          <ul class="legend">
+            @for (row of byPriority(); track row.key; let i = $index) {
+              <li>
+                <span class="legend__swatch" [class]="'legend__swatch legend__swatch--' + (i + 1)"></span>
+                <span>{{ row.label }}</span>
+                <strong>{{ row.value | number }}</strong>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    </div>
+  }
+} @else {
+  <div class="skeleton skeleton--block"></div>
+}

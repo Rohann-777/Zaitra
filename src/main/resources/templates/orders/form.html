@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(title='Nouvelle commande')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<main class="container">
+    <h1>Nouvelle commande</h1>
+
+    <form th:action="@{/orders}" th:object="${formData}" method="post" class="form form--wide">
+        <div class="form-group">
+            <label for="clientId">Client</label>
+            <select id="clientId" th:field="*{clientId}" th:classappend="${#fields.hasErrors('clientId')} ? 'field-invalid'">
+                <option value="">-- Choisir --</option>
+                <option th:each="c : ${clients}" th:value="${c.id}" th:text="${c.nom}"></option>
+            </select>
+            <span class="field-error" th:if="${#fields.hasErrors('clientId')}" th:errors="*{clientId}"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="dateLivraisonPrevue">Date de livraison prevue</label>
+            <input type="date" id="dateLivraisonPrevue" th:field="*{dateLivraisonPrevue}"
+                   th:classappend="${#fields.hasErrors('dateLivraisonPrevue')} ? 'field-invalid'">
+            <span class="field-error" th:if="${#fields.hasErrors('dateLivraisonPrevue')}" th:errors="*{dateLivraisonPrevue}"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="priority">Priorite</label>
+            <select id="priority" th:field="*{priority}" th:classappend="${#fields.hasErrors('priority')} ? 'field-invalid'">
+                <option value="">-- Choisir --</option>
+                <option value="NORMALE">NORMALE</option>
+                <option value="URGENTE">URGENTE</option>
+                <option value="TRES_URGENTE">TRES_URGENTE</option>
+            </select>
+            <span class="field-error" th:if="${#fields.hasErrors('priority')}" th:errors="*{priority}"></span>
+        </div>
+
+        <h2>Lignes de commande</h2>
+        <div id="lignes-container">
+            <div class="ligne-row" th:each="ligne, stat : *{lignes}">
+                <div class="form-group">
+                    <label>Produit</label>
+                    <select th:field="*{lignes[__${stat.index}__].productId}">
+                        <option value="">-- Choisir --</option>
+                        <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.nom} + ' (' + ${p.reference} + ')'"></option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('lignes[' + stat.index + '].productId')}"
+                          th:errors="*{lignes[__${stat.index}__].productId}"></span>
+                </div>
+                <div class="form-group">
+                    <label>Quantite</label>
+                    <input type="number" th:field="*{lignes[__${stat.index}__].quantite}">
+                    <span class="field-error" th:if="${#fields.hasErrors('lignes[' + stat.index + '].quantite')}"
+                          th:errors="*{lignes[__${stat.index}__].quantite}"></span>
+                </div>
+                <div class="form-group">
+                    <label>Taille</label>
+                    <input type="text" th:field="*{lignes[__${stat.index}__].taille}">
+                </div>
+                <div class="form-group">
+                    <label>Couleur</label>
+                    <input type="text" th:field="*{lignes[__${stat.index}__].couleur}">
+                </div>
+                <div class="form-group">
+                    <label>Prix unitaire</label>
+                    <input type="number" step="0.01" th:field="*{lignes[__${stat.index}__].prixUnitaire}">
+                    <span class="field-error" th:if="${#fields.hasErrors('lignes[' + stat.index + '].prixUnitaire')}"
+                          th:errors="*{lignes[__${stat.index}__].prixUnitaire}"></span>
+                </div>
+                <button type="button" class="btn btn-danger btn-remove-ligne">Supprimer</button>
+            </div>
+        </div>
+
+        <button type="button" id="btn-add-ligne" class="btn btn-secondary">Ajouter une ligne</button>
+
+        <div class="form-actions">
+            <button type="submit" class="btn">Creer la commande</button>
+        </div>
+    </form>
+
+    <template id="ligne-template">
+        <div class="ligne-row">
+            <div class="form-group">
+                <label>Produit</label>
+                <select name="lignes[__INDEX__].productId">
+                    <option value="">-- Choisir --</option>
+                    <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.nom} + ' (' + ${p.reference} + ')'"></option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Quantite</label>
+                <input type="number" name="lignes[__INDEX__].quantite">
+            </div>
+            <div class="form-group">
+                <label>Taille</label>
+                <input type="text" name="lignes[__INDEX__].taille">
+            </div>
+            <div class="form-group">
+                <label>Couleur</label>
+                <input type="text" name="lignes[__INDEX__].couleur">
+            </div>
+            <div class="form-group">
+                <label>Prix unitaire</label>
+                <input type="number" step="0.01" name="lignes[__INDEX__].prixUnitaire">
+            </div>
+            <button type="button" class="btn btn-danger btn-remove-ligne">Supprimer</button>
+        </div>
+    </template>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script th:src="@{/js/order-form.js}"></script>
+</body>
+</html>

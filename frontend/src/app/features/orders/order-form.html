@@ -1,0 +1,146 @@
+<header class="page-header">
+  <div>
+    @if (id()) {
+      <a [routerLink]="['/orders', id()]" class="back-link"><app-icon name="back" /> {{ numero() ?? 'Commande' }}</a>
+      <h1>Modifier la commande {{ numero() }}</h1>
+      <p class="muted">Modifiable tant que la production n'a pas démarré.</p>
+    } @else {
+      <a routerLink="/orders" class="back-link"><app-icon name="back" /> Commandes</a>
+      <h1>Nouvelle commande</h1>
+    }
+  </div>
+</header>
+
+@if (loading()) {
+  <div class="skeleton skeleton--block"></div>
+  <div class="skeleton skeleton--block"></div>
+}
+
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate class="stack" [hidden]="loading()">
+  <section class="card">
+    <header class="card__header"><h2>Informations générales</h2></header>
+    <div class="card__body form-grid form-grid--3">
+      <label class="field">
+        <span class="field__label">Client *</span>
+        <select formControlName="clientId" [class.is-invalid]="invalid('clientId')">
+          <option [ngValue]="null" disabled>
+            {{ clients.isLoading() ? 'Chargement…' : 'Choisir un client' }}
+          </option>
+          @for (c of clients.value(); track c.id) {
+            <option [ngValue]="c.id">{{ c.nom }}</option>
+          }
+        </select>
+        @if (id()) { <span class="field__hint">Le client d'une commande n'est pas modifiable.</span> }
+        @if (invalid('clientId')) { <span class="field__error">Le client est obligatoire</span> }
+        @if (serverErrorFor('clientId'); as e) { <span class="field__error">{{ e }}</span> }
+        @if (!clients.isLoading() && !clients.value()?.length) {
+          <span class="field__hint">Aucun client. <a routerLink="/clients/new" class="link">Créer un client</a></span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="field__label">Livraison prévue *</span>
+        <input type="date" formControlName="dateLivraisonPrevue" [min]="minDate" [class.is-invalid]="invalid('dateLivraisonPrevue')" />
+        @if (invalid('dateLivraisonPrevue')) { <span class="field__error">La date est obligatoire</span> }
+        @if (serverErrorFor('dateLivraisonPrevue'); as e) { <span class="field__error">{{ e }}</span> }
+      </label>
+
+      <div class="field">
+        <span class="field__label">Priorité *</span>
+        <div class="segmented" role="radiogroup">
+          @for (p of priorities; track p) {
+            <label class="segmented__option" [class.is-active]="form.controls.priority.value === p" [attr.data-priority]="p">
+              <input type="radio" formControlName="priority" [value]="p" />
+              {{ priorityLabels[p] }}
+            </label>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <header class="card__header">
+      <h2>Lignes de commande</h2>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="addLine()"><app-icon name="plus" /> Ajouter une ligne</button>
+    </header>
+
+    <div class="card__body lines" formArrayName="lignes">
+      @for (line of lignes.controls; track line; let i = $index) {
+        <div class="line" [formGroupName]="i">
+          <span class="line__index">{{ i + 1 }}</span>
+
+          <label class="field line__product">
+            <span class="field__label">Produit *</span>
+            <select formControlName="productId" [class.is-invalid]="invalid('lignes.' + i + '.productId')">
+              <option [ngValue]="null" disabled>Choisir…</option>
+              @for (p of products.value(); track p.id) {
+                <option [ngValue]="p.id">{{ p.reference }} — {{ p.nom }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Quantité *</span>
+            <input type="number" min="1" step="1" formControlName="quantite" [class.is-invalid]="invalid('lignes.' + i + '.quantite')" />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Taille</span>
+            <input type="text" formControlName="taille" list="sizes" placeholder="M" />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Couleur</span>
+            <input type="text" formControlName="couleur" placeholder="Bleu" />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Prix unitaire *</span>
+            <input type="number" min="0.01" step="0.01" formControlName="prixUnitaire" [class.is-invalid]="invalid('lignes.' + i + '.prixUnitaire')" />
+          </label>
+
+          <div class="field line__total">
+            <span class="field__label">Total</span>
+            <strong>{{ lineTotal(i) | number: '1.2-2' }}</strong>
+          </div>
+
+          <button
+            type="button"
+            class="icon-btn line__remove"
+            title="Supprimer la ligne"
+            aria-label="Supprimer la ligne"
+            [disabled]="lignes.length === 1"
+            (click)="removeLine(i)"
+          >
+            <app-icon name="trash" />
+          </button>
+        </div>
+      }
+      <datalist id="sizes">
+        @for (s of sizes; track s) { <option [value]="s"></option> }
+      </datalist>
+      @if (serverErrorFor('lignes'); as e) { <span class="field__error">{{ e }}</span> }
+    </div>
+
+    <footer class="card__footer totals">
+      <span><span class="muted">Pièces</span> <strong>{{ totals().pieces | number }}</strong></span>
+      <span><span class="muted">Montant total</span> <strong class="totals__amount">{{ totals().amount | number: '1.2-2' }}</strong></span>
+    </footer>
+  </section>
+
+  @if (serverError()) {
+    <div class="alert alert--danger">{{ serverError() }}</div>
+  }
+
+  <div class="form-actions">
+    <a [routerLink]="id() ? ['/orders', id()] : '/orders'" class="btn btn--ghost">Annuler</a>
+    <button type="submit" class="btn btn--primary" [disabled]="saving()">
+      @if (id()) {
+        {{ saving() ? 'Enregistrement…' : 'Enregistrer les modifications' }}
+      } @else {
+        {{ saving() ? 'Création…' : 'Créer la commande' }}
+      }
+    </button>
+  </div>
+</form>

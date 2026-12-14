@@ -1,0 +1,95 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow">{{ today | date: 'EEEE d MMMM y' }}</p>
+    <h1>Tableau de bord de production</h1>
+  </div>
+  @if (auth.canManage()) {
+    <a routerLink="/orders/new" class="btn btn--primary"><app-icon name="plus" /> Nouvelle commande</a>
+  }
+</header>
+
+<section class="kpi-grid">
+  @for (kpi of kpis(); track kpi.label) {
+    <a class="kpi" [class]="'kpi kpi--' + kpi.tone" [routerLink]="kpi.link" [queryParams]="kpi.query">
+      <span class="kpi__icon"><app-icon [name]="kpi.icon" /></span>
+      <span class="kpi__value">
+        @if (stats.isLoading() && !stats.hasValue()) { <span class="skeleton skeleton--num"></span> } @else { {{ kpi.value }} }
+      </span>
+      <span class="kpi__label">{{ kpi.label }}</span>
+    </a>
+  }
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <header class="card__header">
+      <h2><app-icon name="alert" /> Commandes en retard</h2>
+      <a routerLink="/orders/delayed" class="link">Tout voir</a>
+    </header>
+
+    @if (delayed.isLoading() && !delayed.hasValue()) {
+      <div class="card__body"><div class="skeleton skeleton--block"></div></div>
+    } @else if (delayed.error()) {
+      <div class="card__body"><div class="alert alert--danger">Impossible de charger les retards.</div></div>
+    } @else if (delayed.value()?.length) {
+      <ul class="list">
+        @for (order of delayed.value(); track order.id) {
+          <li>
+            <a class="list__row" [routerLink]="['/orders', order.id]">
+              <span class="list__main">
+                <strong>{{ order.numero }}</strong>
+                <small>{{ order.client.nom }} · prévue le {{ order.dateLivraisonPrevue | date: 'dd/MM/yyyy' }}</small>
+              </span>
+              <span class="delay-chip">+{{ order.retardEnJours }} j</span>
+              <app-badge kind="order" [value]="order.status" />
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="card__body empty">
+        <app-icon name="check" [size]="28" />
+        <p>Aucune commande en retard. Bravo !</p>
+      </div>
+    }
+  </section>
+
+  <section class="card">
+    <header class="card__header">
+      <h2><app-icon name="orders" /> Dernières commandes</h2>
+      <a routerLink="/orders" class="link">Toutes les commandes</a>
+    </header>
+
+    @if (recent.isLoading() && !recent.hasValue()) {
+      <div class="card__body"><div class="skeleton skeleton--block"></div></div>
+    } @else if (recent.value()?.content?.length) {
+      <ul class="list">
+        @for (order of recent.value()!.content; track order.id) {
+          <li>
+            <a class="list__row" [routerLink]="['/orders', order.id]">
+              <span class="list__main">
+                <strong>{{ order.numero }}</strong>
+                <small>{{ order.client.nom }}</small>
+              </span>
+              <span class="mini-progress" [title]="progress(order) + ' %'">
+                <span [style.width.%]="progress(order)"></span>
+              </span>
+              <app-badge kind="order" [value]="order.status" />
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="card__body empty"><p>Aucune commande pour le moment.</p></div>
+    }
+  </section>
+</div>
+
+@if (stats.value(); as s) {
+  <section class="card summary-strip">
+    <div><span class="summary-strip__value">{{ s.total }}</span><span class="muted">commandes au total</span></div>
+    <div><span class="summary-strip__value text-danger">{{ s.enRetard }}</span><span class="muted">en retard</span></div>
+    <div><span class="summary-strip__value text-warning">{{ s.parPriorite.TRES_URGENTE }}</span><span class="muted">très urgentes</span></div>
+    <a routerLink="/statistics" class="btn btn--ghost"><app-icon name="chart" /> Voir les statistiques</a>
+  </section>
+}

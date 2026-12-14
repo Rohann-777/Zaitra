@@ -1,0 +1,95 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Production</p>
+    <h1>Commandes</h1>
+  </div>
+  @if (auth.canManage()) {
+    <a routerLink="/orders/new" class="btn btn--primary"><app-icon name="plus" /> Nouvelle commande</a>
+  }
+</header>
+
+<section class="card">
+  <div class="toolbar">
+    <label class="search-input">
+      <app-icon name="search" />
+      <input
+        type="search"
+        placeholder="Rechercher un numéro ou un client…"
+        [value]="searchText()"
+        (input)="onSearch($any($event.target).value)"
+        aria-label="Rechercher"
+      />
+    </label>
+
+    <select [value]="status() ?? ''" (change)="setStatus($any($event.target).value)" aria-label="Filtrer par statut">
+      <option value="">Tous les statuts</option>
+      @for (s of statuses; track s) {
+        <option [value]="s" [selected]="s === status()">{{ statusLabels[s] }}</option>
+      }
+    </select>
+
+    <select [value]="priority() ?? ''" (change)="setPriority($any($event.target).value)" aria-label="Filtrer par priorité">
+      <option value="">Toutes les priorités</option>
+      @for (p of priorities; track p) {
+        <option [value]="p" [selected]="p === priority()">{{ priorityLabels[p] }}</option>
+      }
+    </select>
+
+    @if (hasFilters()) {
+      <button type="button" class="btn btn--ghost btn--sm" (click)="resetFilters()"><app-icon name="x" /> Réinitialiser</button>
+    }
+  </div>
+
+  @if (orders.error()) {
+    <div class="card__body"><div class="alert alert--danger">Impossible de charger les commandes.</div></div>
+  } @else {
+    <div class="table-wrap" [class.is-loading]="orders.isLoading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th><button type="button" class="th-sort" (click)="toggleSort('numero')">Numéro {{ sortIndicator('numero') }}</button></th>
+            <th><button type="button" class="th-sort" (click)="toggleSort('client.nom')">Client {{ sortIndicator('client.nom') }}</button></th>
+            <th><button type="button" class="th-sort" (click)="toggleSort('dateCommande')">Commandée {{ sortIndicator('dateCommande') }}</button></th>
+            <th><button type="button" class="th-sort" (click)="toggleSort('dateLivraisonPrevue')">Livraison prévue {{ sortIndicator('dateLivraisonPrevue') }}</button></th>
+            <th class="num">Pièces</th>
+            <th class="num">Montant</th>
+            <th>Priorité</th>
+            <th>Avancement</th>
+            <th>Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of orders.value()?.content; track order.id) {
+            <tr class="row-link" [routerLink]="['/orders', order.id]">
+              <td>
+                <a [routerLink]="['/orders', order.id]" class="strong-link">{{ order.numero }}</a>
+              </td>
+              <td>{{ order.client.nom }}</td>
+              <td>{{ order.dateCommande | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                {{ order.dateLivraisonPrevue | date: 'dd/MM/yyyy' }}
+                @if (order.retardEnJours > 0) {
+                  <span class="delay-chip">+{{ order.retardEnJours }} j</span>
+                }
+              </td>
+              <td class="num">{{ totalQuantity(order) | number }}</td>
+              <td class="num">{{ totalAmount(order) | number: '1.2-2' }}</td>
+              <td><app-badge kind="priority" [value]="order.priority" /></td>
+              <td>
+                <span class="mini-progress" [title]="progress(order) + ' %'"><span [style.width.%]="progress(order)"></span></span>
+              </td>
+              <td><app-badge kind="order" [value]="order.status" /></td>
+            </tr>
+          } @empty {
+            @if (!orders.isLoading()) {
+              <tr>
+                <td colspan="9" class="empty">Aucune commande ne correspond à ces critères.</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="orders.value()" (pageChange)="goToPage($event)" />
+  }
+</section>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(title='Statistiques')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<main class="container">
+    <h1>Statistiques de production</h1>
+
+    <section class="detail-block">
+        <h2>Commandes par statut</h2>
+        <table class="data-table">
+            <thead><tr><th>Statut</th><th>Nombre</th></tr></thead>
+            <tbody>
+            <tr th:each="entry : ${parStatut}">
+                <td th:text="${entry.key}">STATUT</td>
+                <td th:text="${entry.value}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="detail-block">
+        <h2>Commandes par priorite</h2>
+        <table class="data-table">
+            <thead><tr><th>Priorite</th><th>Nombre</th></tr></thead>
+            <tbody>
+            <tr th:each="entry : ${parPriorite}">
+                <td th:text="${entry.key}">PRIORITE</td>
+                <td th:text="${entry.value}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

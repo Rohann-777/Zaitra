@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(title='Clients')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: nav}"></div>
+
+<main class="container">
+    <div class="page-header">
+        <h1>Clients</h1>
+        <a th:href="@{/clients/new}" class="btn">Nouveau client</a>
+    </div>
+
+    <table class="data-table">
+        <thead>
+        <tr><th>Nom</th><th>Email</th><th>Telephone</th><th>Adresse</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="client : ${clients.content}">
+            <td th:text="${client.nom}">Nom</td>
+            <td th:text="${client.email}">Email</td>
+            <td th:text="${client.telephone}">Telephone</td>
+            <td th:text="${client.adresse}">Adresse</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <p th:if="${clients.empty}">Aucun client enregistre.</p>
+
+    <div class="pagination" th:if="${clients.totalPages > 1}">
+        <a th:each="pageNum : ${#numbers.sequence(0, clients.totalPages - 1)}"
+           th:href="@{/clients(page=${pageNum})}"
+           th:text="${pageNum + 1}"
+           th:classappend="${pageNum == clients.number} ? 'active'">1</a>
+    </div>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

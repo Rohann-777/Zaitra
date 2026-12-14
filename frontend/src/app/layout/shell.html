@@ -1,0 +1,57 @@
+<div class="shell" [class.shell--menu-open]="menuOpen()">
+  <aside class="sidebar">
+    <a routerLink="/" class="sidebar__brand">
+      <span class="sidebar__logo"><app-icon name="needle" [size]="20" /></span>
+      <span>
+        <strong>Textile Orders</strong>
+        <small>Gestion de production</small>
+      </span>
+    </a>
+
+    <nav class="sidebar__nav">
+      @for (section of sections; track section.title) {
+        <div class="sidebar__section">{{ section.title }}</div>
+        @for (item of section.items; track item.path) {
+          @if (!item.manageOnly || auth.canManage()) {
+            <a
+              class="sidebar__link"
+              [routerLink]="item.path"
+              routerLinkActive="sidebar__link--active"
+              [routerLinkActiveOptions]="{ exact: !!item.exact }"
+            >
+              <app-icon [name]="item.icon" />
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        }
+      }
+    </nav>
+
+    @if (auth.user(); as user) {
+      <div class="sidebar__user">
+        <span class="avatar">{{ initials(user.username) }}</span>
+        <span class="sidebar__user-info">
+          <strong>{{ user.username }}</strong>
+          <small>{{ roleLabels[user.roles[0]] ?? user.roles[0] }}</small>
+        </span>
+        <button type="button" class="icon-btn" title="Déconnexion" aria-label="Déconnexion" (click)="auth.logout()">
+          <app-icon name="logout" />
+        </button>
+      </div>
+    }
+  </aside>
+
+  <div class="shell__backdrop" (click)="menuOpen.set(false)"></div>
+
+  <div class="shell__main">
+    <header class="topbar">
+      <button type="button" class="icon-btn topbar__menu" aria-label="Menu" (click)="menuOpen.set(!menuOpen())">
+        <app-icon name="menu" />
+      </button>
+      <span class="topbar__title">Textile Orders</span>
+    </header>
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
