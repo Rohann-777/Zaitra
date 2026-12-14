@@ -157,22 +157,22 @@ export class OrderForm {
         }
         this.numero.set(order.numero);
         this.form.controls.clientId.disable(); // le client d'une commande n'est pas modifiable
-        this.form.controls.lignes.clear();
-        for (const l of order.lignes) {
-          this.form.controls.lignes.push(
-            this.newLine({
-              productId: l.product.id,
-              quantite: l.quantite,
-              taille: l.taille ?? '',
-              couleur: l.couleur ?? '',
-              prixUnitaire: Number(l.prixUnitaire),
-            }),
-          );
-        }
+        // On ajuste le nombre de lignes puis on met a jour leurs valeurs, sans remplacer
+        // les controles existants (sinon Angular recree tout le DOM des lignes).
+        const lignes = this.form.controls.lignes;
+        while (lignes.length < order.lignes.length) lignes.push(this.newLine());
+        while (lignes.length > order.lignes.length) lignes.removeAt(lignes.length - 1);
         this.form.patchValue({
           clientId: order.client.id,
           dateLivraisonPrevue: order.dateLivraisonPrevue,
           priority: order.priority,
+          lignes: order.lignes.map((l) => ({
+            productId: l.product.id,
+            quantite: l.quantite,
+            taille: l.taille ?? '',
+            couleur: l.couleur ?? '',
+            prixUnitaire: Number(l.prixUnitaire),
+          })),
         });
         this.loading.set(false);
       },

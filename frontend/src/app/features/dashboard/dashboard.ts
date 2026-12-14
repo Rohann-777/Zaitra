@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { OrderStatus } from '../../core/models';
 import { orderProgress } from '../../core/format';
 import { Badge } from '../../shared/badge';
+import { CountUp } from '../../shared/count-up';
 import { Icon } from '../../shared/icon';
 
 interface Kpi {
@@ -20,7 +21,7 @@ interface Kpi {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, DatePipe, Badge, Icon],
+  imports: [RouterLink, DatePipe, Badge, Icon, CountUp],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
@@ -51,4 +52,9 @@ export class Dashboard {
   });
 
   protected readonly today = new Date();
+
+  protected readonly greeting = computed(() => {
+    const hour = this.today.getHours();
+    return hour < 5 || hour >= 18 ? 'Bonsoir' : 'Bonjour';
+  });
 }

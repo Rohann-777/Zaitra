@@ -1,57 +1,123 @@
 <div class="login">
-  <section class="login__panel">
-    <div class="login__brand">
-      <span class="sidebar__logo"><app-icon name="needle" [size]="22" /></span>
-      <strong>Textile Orders</strong>
-    </div>
-
-    <h1>Connexion</h1>
-    <p class="muted">Suivi des commandes, de la coupe à la livraison.</p>
-
-    <form [formGroup]="form" (ngSubmit)="submit()" class="form" novalidate>
-      <label class="field">
-        <span class="field__label">Identifiant</span>
-        <input type="text" formControlName="username" autocomplete="username" autofocus />
-        @if (form.controls.username.touched && form.controls.username.invalid) {
-          <span class="field__error">L'identifiant est obligatoire</span>
-        }
-      </label>
-
-      <label class="field">
-        <span class="field__label">Mot de passe</span>
-        <input type="password" formControlName="password" autocomplete="current-password" />
-        @if (form.controls.password.touched && form.controls.password.invalid) {
-          <span class="field__error">Le mot de passe est obligatoire</span>
-        }
-      </label>
-
-      @if (error()) {
-        <div class="alert alert--danger">{{ error() }}</div>
-      }
-
-      <button type="submit" class="btn btn--primary btn--block" [disabled]="loading()">
-        {{ loading() ? 'Connexion…' : 'Se connecter' }}
-      </button>
-    </form>
-
-    <div class="login__demo">
-      <span class="field__label">Comptes de démonstration</span>
-      <div class="login__demo-grid">
-        @for (account of demoAccounts; track account.username) {
-          <button type="button" class="demo-account" [disabled]="loading()" (click)="fill(account.username, account.password)">
-            <strong>{{ account.username }}</strong>
-            <small>{{ account.role }}</small>
-          </button>
-        }
-      </div>
-    </div>
-  </section>
-
+  <!-- Gauche : visuel de marque + points cles -->
   <aside class="login__visual" aria-hidden="true">
+    <div class="login__aurora"></div>
     <div class="login__weave"></div>
+
+    <app-logo size="lg" />
+
+    <div class="login__preview">
+      <div class="login__preview-head">
+        <strong>CMD-2026-0042</strong>
+        <span class="login__preview-chip">Couture</span>
+      </div>
+      <div class="login__preview-steps">
+        <span class="done"></span><span class="active"></span><span></span><span></span><span></span>
+      </div>
+      <small>320 / 500 pièces · livraison dans 6 jours</small>
+    </div>
+
     <div class="login__pitch">
-      <h2>Coupe · Couture · Finition</h2>
-      <p>Chaque étape tracée, chaque quantité contrôlée, chaque retard visible.</p>
+      <h2>Pilotez votre atelier, <em>de la coupe à la livraison.</em></h2>
+      <p>Zaitra suit chaque commande textile étape par étape, avec les bonnes quantités, au bon moment.</p>
+
+      <ul class="login__features">
+        @for (feature of features; track feature.title) {
+          <li>
+            <span class="login__feature-icon"><app-icon [name]="feature.icon" [size]="18" /></span>
+            <span>
+              <strong>{{ feature.title }}</strong>
+              <small>{{ feature.text }}</small>
+            </span>
+          </li>
+        }
+      </ul>
     </div>
   </aside>
+
+  <!-- Droite : formulaire -->
+  <section class="login__side">
+    <div class="login__side-top">
+      <app-logo />
+      <app-theme-toggle />
+    </div>
+
+    <div class="login__panel">
+      <header>
+        <p class="eyebrow">Espace atelier</p>
+        <h1>Connexion</h1>
+        <p class="muted">Heureux de vous revoir. Connectez-vous pour accéder à votre production.</p>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="form" novalidate>
+        <label class="field">
+          <span class="field__label">Identifiant</span>
+          <span class="input-icon">
+            <app-icon name="user" [size]="17" />
+            <input type="text" formControlName="username" autocomplete="username" placeholder="ex. admin" autofocus />
+          </span>
+          @if (form.controls.username.touched && form.controls.username.invalid) {
+            <span class="field__error">L'identifiant est obligatoire</span>
+          }
+        </label>
+
+        <label class="field">
+          <span class="field__label">Mot de passe</span>
+          <span class="input-icon">
+            <app-icon name="lock" [size]="17" />
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+            />
+            <button
+              type="button"
+              class="icon-btn input-icon__action"
+              [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              [title]="showPassword() ? 'Masquer' : 'Afficher'"
+              (click)="showPassword.set(!showPassword())"
+            >
+              <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="17" />
+            </button>
+          </span>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <span class="field__error">Le mot de passe est obligatoire</span>
+          }
+        </label>
+
+        @if (error()) {
+          <!-- la boucle sur [attempts()] recree l'alerte a chaque echec : l'animation est rejouee -->
+          @for (attempt of [attempts()]; track attempt) {
+            <div class="alert alert--danger alert--shake" role="alert">{{ error() }}</div>
+          }
+        }
+
+        <button type="submit" class="btn btn--primary btn--block btn--lg" [disabled]="loading()">
+          @if (loading()) {
+            <app-icon name="spinner" class="spinner" [size]="17" /> Connexion…
+          } @else {
+            Se connecter <app-icon name="arrow-right" class="btn__arrow" [size]="17" />
+          }
+        </button>
+      </form>
+
+      <div class="login__demo">
+        <span class="login__divider">Comptes de démonstration</span>
+        <div class="login__demo-grid">
+          @for (account of demoAccounts; track account.username) {
+            <button type="button" class="demo-account" [disabled]="loading()" (click)="fill(account.username, account.password)">
+              <span class="avatar avatar--sm">{{ account.username.slice(0, 2).toUpperCase() }}</span>
+              <span>
+                <strong>{{ account.username }}</strong>
+                <small>{{ account.role }}</small>
+              </span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <p class="login__foot">Zaitra · gestion de production textile</p>
+  </section>
 </div>

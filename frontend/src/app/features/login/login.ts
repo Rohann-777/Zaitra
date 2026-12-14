@@ -4,10 +4,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { Icon } from '../../shared/icon';
+import { Logo } from '../../shared/logo';
+import { ThemeToggle } from '../../shared/theme-toggle';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, Icon],
+  imports: [ReactiveFormsModule, Icon, Logo, ThemeToggle],
   templateUrl: './login.html',
 })
 export class Login {
@@ -17,11 +19,19 @@ export class Login {
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly attempts = signal(0);
+  protected readonly showPassword = signal(false);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     username: ['', Validators.required],
     password: ['', Validators.required],
   });
+
+  protected readonly features = [
+    { icon: 'layers', title: 'Workflow tracé', text: 'Coupe, couture, finition : chaque étape démarre au bon moment.' },
+    { icon: 'shield', title: 'Qualité intégrée', text: 'Contrôle avant livraison, quantités vérifiées à chaque étape.' },
+    { icon: 'clock', title: 'Retards visibles', text: 'Les commandes en retard remontent immédiatement.' },
+  ];
 
   // Comptes de demonstration definis dans SecurityConfig
   protected readonly demoAccounts = [
@@ -51,6 +61,7 @@ export class Login {
       },
       error: (err) => {
         this.loading.set(false);
+        this.attempts.update((n) => n + 1);
         this.error.set(apiErrorMessage(err, 'Identifiants invalides.'));
       },
     });

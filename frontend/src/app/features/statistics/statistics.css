@@ -1,21 +1,25 @@
-/* Graphiques : une seule teinte pour la magnitude (barres), 3 teintes categorielles
-   dans l'ordre fixe pour la barre segmentee. Texte toujours en encre, jamais en couleur de serie. */
+/* Graphiques aux couleurs de la marque (valides avec le script dataviz) :
+   - barres par statut : une seule teinte violette (magnitude) ;
+   - priorites (ordonnees) : rampe sequentielle violette, du clair au fonce.
+   Le texte reste en encre, jamais en couleur de serie. */
 .viz-root {
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-}
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme='light'])) .viz-root {
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-  }
+  --bar: #6a4ce6;
+  --seq-1: #a78bfa;
+  --seq-2: #7c3aed;
+  --seq-3: #4c1d95;
+  --seq-ink-1: #12152b;
+  --seq-ink-2: #ffffff;
+  --seq-ink-3: #ffffff;
 }
 :root[data-theme='dark'] .viz-root {
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
+  --bar: #8b74f5;
+  /* sur fond sombre, la valeur basse est la plus proche du fond */
+  --seq-1: #5b3fc4;
+  --seq-2: #8b6cf7;
+  --seq-3: #c4b5fd;
+  --seq-ink-1: #ffffff;
+  --seq-ink-2: #12152b;
+  --seq-ink-3: #12152b;
 }
 
 .stat-tiles {
@@ -32,6 +36,12 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  transition: transform var(--medium) var(--ease), box-shadow var(--medium) var(--ease);
+}
+.stat-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
 }
 .stat-tile__label {
   font-size: 0.8rem;
@@ -41,8 +51,10 @@
   letter-spacing: 0.04em;
 }
 .stat-tile__value {
+  font-family: var(--font-display);
   font-size: 2.25rem;
-  font-weight: 700;
+  font-weight: 750;
+  letter-spacing: -0.02em;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -92,9 +104,27 @@
   display: block;
   height: 18px;
   max-width: calc(100% - 3rem);
-  background: var(--series-1);
+  background: var(--bar);
   border-radius: 0 4px 4px 0; /* carre a la ligne de base, arrondi en bout */
   min-width: 2px;
+  transform-origin: left;
+  animation: bar-grow 0.8s var(--ease) both;
+}
+/* Les barres poussent depuis la ligne de base, l'une apres l'autre */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.hbar:nth-child(2) .hbar__fill { animation-delay: 60ms; }
+.hbar:nth-child(3) .hbar__fill { animation-delay: 120ms; }
+.hbar:nth-child(4) .hbar__fill { animation-delay: 180ms; }
+.hbar:nth-child(5) .hbar__fill { animation-delay: 240ms; }
+.hbar:nth-child(6) .hbar__fill { animation-delay: 300ms; }
+.hbar:nth-child(7) .hbar__fill { animation-delay: 360ms; }
+.seg-bar {
+  animation: bar-grow 0.9s var(--ease) both;
+  transform-origin: left;
 }
 .hbar__value {
   font-size: 0.9rem;
@@ -119,13 +149,13 @@
   border-radius: 4px;
   text-decoration: none;
 }
-.seg-bar__part--1 { background: var(--series-1); }
-.seg-bar__part--2 { background: var(--series-2); }
-.seg-bar__part--3 { background: var(--series-3); }
+.seg-bar__part--1 { background: var(--seq-1); color: var(--seq-ink-1); }
+.seg-bar__part--2 { background: var(--seq-2); color: var(--seq-ink-2); }
+.seg-bar__part--3 { background: var(--seq-3); color: var(--seq-ink-3); }
 .seg-bar__share {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #0b0b0b; /* lisible (>= 4.5:1) sur les trois teintes, en clair comme en sombre */
+  color: inherit; /* encre choisie par segment (--seq-ink-*) */
 }
 .seg-bar__part:hover,
 .seg-bar__part:focus-visible {
@@ -157,9 +187,9 @@
   height: 12px;
   border-radius: 3px;
 }
-.legend__swatch--1 { background: var(--series-1); }
-.legend__swatch--2 { background: var(--series-2); }
-.legend__swatch--3 { background: var(--series-3); }
+.legend__swatch--1 { background: var(--seq-1); }
+.legend__swatch--2 { background: var(--seq-2); }
+.legend__swatch--3 { background: var(--seq-3); }
 
 /* Infobulle au survol / focus */
 .viz-tooltip {

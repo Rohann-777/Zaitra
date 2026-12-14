@@ -17,12 +17,12 @@
   <section class="stat-tiles">
     <div class="stat-tile">
       <span class="stat-tile__label">Commandes</span>
-      <span class="stat-tile__value">{{ k.total | number }}</span>
+      <span class="stat-tile__value" [appCountUp]="k.total"></span>
       <span class="stat-tile__sub">dont {{ k.active | number }} en cours</span>
     </div>
     <div class="stat-tile">
       <span class="stat-tile__label">En retard</span>
-      <span class="stat-tile__value">{{ k.delayed | number }}</span>
+      <span class="stat-tile__value" [appCountUp]="k.delayed"></span>
       <span class="stat-tile__sub">{{ k.delayedShare | percent: '1.0-0' }} des commandes en cours</span>
     </div>
     <div class="stat-tile">

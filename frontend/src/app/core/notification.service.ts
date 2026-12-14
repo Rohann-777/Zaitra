@@ -4,6 +4,8 @@ export interface Toast {
   id: number;
   kind: 'success' | 'error' | 'info';
   message: string;
+  /** Duree d'affichage en ms (sert aussi a la barre de temps restant) */
+  duration: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -33,7 +35,8 @@ export class NotificationService {
       return;
     }
     const id = this.nextId++;
-    this.toasts.update((list) => [...list, { id, kind, message }]);
-    setTimeout(() => this.dismiss(id), kind === 'error' ? 6000 : 3500);
+    const duration = kind === 'error' ? 6000 : 3500;
+    this.toasts.update((list) => [...list, { id, kind, message, duration }]);
+    setTimeout(() => this.dismiss(id), duration);
   }
 }

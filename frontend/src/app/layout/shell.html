@@ -1,14 +1,10 @@
 <div class="shell" [class.shell--menu-open]="menuOpen()">
   <aside class="sidebar">
-    <a routerLink="/" class="sidebar__brand">
-      <span class="sidebar__logo"><app-icon name="needle" [size]="20" /></span>
-      <span>
-        <strong>Textile Orders</strong>
-        <small>Gestion de production</small>
-      </span>
+    <a routerLink="/" class="sidebar__brand" aria-label="Zaitra, tableau de bord">
+      <app-logo />
     </a>
 
-    <nav class="sidebar__nav">
+    <nav class="sidebar__nav" aria-label="Navigation principale">
       @for (section of sections; track section.title) {
         <div class="sidebar__section">{{ section.title }}</div>
         @for (item of section.items; track item.path) {
@@ -45,11 +41,25 @@
 
   <div class="shell__main">
     <header class="topbar">
-      <button type="button" class="icon-btn topbar__menu" aria-label="Menu" (click)="menuOpen.set(!menuOpen())">
+      <button type="button" class="icon-btn topbar__menu" aria-label="Ouvrir le menu" (click)="menuOpen.set(!menuOpen())">
         <app-icon name="menu" />
       </button>
-      <span class="topbar__title">Textile Orders</span>
+
+      <form class="topbar__search" role="search" (submit)="search($event, searchInput.value); searchInput.blur()">
+        <app-icon name="search" [size]="17" />
+        <input
+          #searchInput
+          type="search"
+          placeholder="Rechercher une commande ou un client…"
+          aria-label="Rechercher une commande ou un client"
+        />
+        <kbd>/</kbd>
+      </form>
+
+      <span class="topbar__spacer"></span>
+      <app-theme-toggle />
     </header>
+
     <main class="content">
       <router-outlet />
     </main>

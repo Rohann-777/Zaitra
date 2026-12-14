@@ -5,6 +5,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { StatisticsApi } from '../../core/api.service';
 import { ORDER_STATUS_LABELS, PRIORITY_LABELS } from '../../core/labels';
 import { ORDER_STATUSES, PRIORITIES } from '../../core/models';
+import { CountUp } from '../../shared/count-up';
 
 interface BarRow {
   key: string;
@@ -17,7 +18,7 @@ interface BarRow {
 
 @Component({
   selector: 'app-statistics',
-  imports: [RouterLink, DecimalPipe, PercentPipe],
+  imports: [RouterLink, DecimalPipe, PercentPipe, CountUp],
   templateUrl: './statistics.html',
   styleUrl: './statistics.css',
 })

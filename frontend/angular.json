@@ -50,6 +50,8 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource-variable/inter/wght.css",
+              "node_modules/@fontsource-variable/plus-jakarta-sans/wght.css",
               "src/styles.css"
             ]
           },

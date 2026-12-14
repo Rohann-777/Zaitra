@@ -1,19 +1,35 @@
-<header class="page-header">
+<section class="hero">
   <div>
-    <p class="eyebrow">{{ today | date: 'EEEE d MMMM y' }}</p>
-    <h1>Tableau de bord de production</h1>
+    <p class="hero__date">{{ today | date: 'EEEE d MMMM y' }}</p>
+    <h1>{{ greeting() }}, {{ auth.user()?.username }}</h1>
+    <p>
+      @if (stats.value(); as s) {
+        <strong>{{ s.parStatut.EN_PRODUCTION }}</strong> commande(s) en production,
+        <strong>{{ s.parStatut.EN_CONTROLE_QUALITE }}</strong> en contrôle qualité
+        et <strong>{{ s.enRetard }}</strong> en retard.
+      } @else {
+        Chargement de l'état de l'atelier…
+      }
+    </p>
   </div>
-  @if (auth.canManage()) {
-    <a routerLink="/orders/new" class="btn btn--primary"><app-icon name="plus" /> Nouvelle commande</a>
-  }
-</header>
+  <div class="hero__actions">
+    <a routerLink="/orders/delayed" class="btn btn--glass"><app-icon name="clock" /> Voir les retards</a>
+    @if (auth.canManage()) {
+      <a routerLink="/orders/new" class="btn btn--light"><app-icon name="plus" /> Nouvelle commande</a>
+    }
+  </div>
+</section>
 
 <section class="kpi-grid">
   @for (kpi of kpis(); track kpi.label) {
     <a class="kpi" [class]="'kpi kpi--' + kpi.tone" [routerLink]="kpi.link" [queryParams]="kpi.query">
       <span class="kpi__icon"><app-icon [name]="kpi.icon" /></span>
       <span class="kpi__value">
-        @if (stats.isLoading() && !stats.hasValue()) { <span class="skeleton skeleton--num"></span> } @else { {{ kpi.value }} }
+        @if (stats.isLoading() && !stats.hasValue()) {
+          <span class="skeleton skeleton--num"></span>
+        } @else {
+          <span [appCountUp]="kpi.value"></span>
+        }
       </span>
       <span class="kpi__label">{{ kpi.label }}</span>
     </a>
@@ -87,9 +103,9 @@
 
 @if (stats.value(); as s) {
   <section class="card summary-strip">
-    <div><span class="summary-strip__value">{{ s.total }}</span><span class="muted">commandes au total</span></div>
-    <div><span class="summary-strip__value text-danger">{{ s.enRetard }}</span><span class="muted">en retard</span></div>
-    <div><span class="summary-strip__value text-warning">{{ s.parPriorite.TRES_URGENTE }}</span><span class="muted">très urgentes</span></div>
+    <div><span class="summary-strip__value text-gradient" [appCountUp]="s.total"></span><span class="muted">commandes au total</span></div>
+    <div><span class="summary-strip__value text-danger" [appCountUp]="s.enRetard"></span><span class="muted">en retard</span></div>
+    <div><span class="summary-strip__value text-warning" [appCountUp]="s.parPriorite.TRES_URGENTE"></span><span class="muted">très urgentes</span></div>
     <a routerLink="/statistics" class="btn btn--ghost"><app-icon name="chart" /> Voir les statistiques</a>
   </section>
 }

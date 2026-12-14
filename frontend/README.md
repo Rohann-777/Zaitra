@@ -1,7 +1,18 @@
-# Textile Orders — front-end Angular
+# Zaitra — front-end Angular
 
 Interface web de suivi de production textile (commandes, workflow coupe → couture → finition,
 contrôle qualité, livraison), branchée sur l'API REST Spring Boot du projet (`/api/**`).
+
+## Design
+
+- Palette bleu nuit → violet avec une pointe de cyan ; tokens CSS dans `src/styles.css`.
+- Thème clair / sombre : suit le système par défaut, bouton Auto / Clair / Sombre mémorisé
+  (`core/theme.service.ts`, appliqué sur `<html data-theme>` avant le démarrage par `index.html`).
+- Transitions entre pages via la View Transitions API (`withViewTransitions`), dévoilement circulaire
+  au changement de thème, apparitions en cascade, compteurs animés (`shared/count-up.ts`).
+- Toutes les animations sont coupées si le système demande de réduire les mouvements.
+- Polices auto-hébergées (Inter, Plus Jakarta Sans via `@fontsource-variable`) : aucun appel externe.
+- Raccourci : `/` ou `Ctrl+K` place le curseur dans la recherche globale.
 
 ## Démarrer en développement
 
