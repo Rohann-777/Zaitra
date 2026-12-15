@@ -67,7 +67,9 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.ignoringRequestMatchers("/h2-console/**"))
             .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/h2-console/**", "/css/**", "/js/**").permitAll()
+                .requestMatchers("/css/**", "/js/**").permitAll()
+                // Console de la base : configuration technique, reservee a l'ADMIN
+                .requestMatchers("/h2-console/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/orders/*/workflow/start").hasAnyRole("ADMIN", "OPERATOR")
                 .requestMatchers(HttpMethod.POST, "/orders/*/workflow/steps/**").hasAnyRole("ADMIN", "OPERATOR")
                 .requestMatchers(HttpMethod.POST, "/orders/*/workflow/quality-control").hasAnyRole("ADMIN", "MANAGER")

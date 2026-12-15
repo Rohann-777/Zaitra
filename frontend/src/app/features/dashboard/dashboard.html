@@ -5,8 +5,8 @@
     <p>
       @if (stats.value(); as s) {
         <strong>{{ s.parStatut.EN_PRODUCTION }}</strong> commande(s) en production,
-        <strong>{{ s.parStatut.EN_CONTROLE_QUALITE }}</strong> en contrôle qualité
-        et <strong>{{ s.enRetard }}</strong> en retard.
+        <strong>{{ s.parStatut.EN_CONTROLE_QUALITE }}</strong> en contrôle qualité,
+        <strong>{{ s.enRetard }}</strong> en retard@if (atRisk.value(); as risky) {&#32;et <strong>{{ risky.length }}</strong> à risque}.
       } @else {
         Chargement de l'état de l'atelier…
       }
@@ -68,24 +68,54 @@
         <p>Aucune commande en retard. Bravo !</p>
       </div>
     }
-  </section>
 
-  <section class="card">
-    <header class="card__header">
-      <h2><app-icon name="orders" /> Dernières commandes</h2>
-      <a routerLink="/orders" class="link">Toutes les commandes</a>
-    </header>
-
-    @if (recent.isLoading() && !recent.hasValue()) {
-      <div class="card__body"><div class="skeleton skeleton--block"></div></div>
-    } @else if (recent.value()?.content?.length) {
+    <!-- Commandes susceptibles d'etre livrees en retard -->
+    @if (atRisk.value()?.length) {
+      <div class="card__subheader"><app-icon name="clock" [size]="15" /> Susceptibles d'être en retard</div>
       <ul class="list">
-        @for (order of recent.value()!.content; track order.id) {
+        @for (order of atRisk.value(); track order.id) {
           <li>
             <a class="list__row" [routerLink]="['/orders', order.id]">
               <span class="list__main">
                 <strong>{{ order.numero }}</strong>
-                <small>{{ order.client.nom }}</small>
+                <small>
+                  {{ order.client.nom }} ·
+                  @if (order.datePrevisionnelleLivraison) {
+                    estimée le {{ order.datePrevisionnelleLivraison | date: 'dd/MM/yyyy' }}
+                  } @else {
+                    livraison bloquée
+                  }
+                </small>
+              </span>
+              @if (order.retardPrevisionnelJours > 0) {
+                <span class="risk-chip">+{{ order.retardPrevisionnelJours }} j prévus</span>
+              }
+              <app-badge kind="order" [value]="order.status" />
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <section class="card">
+    <header class="card__header">
+      <h2><app-icon name="orders" /> Commandes en cours</h2>
+      <a routerLink="/orders" class="link">Toutes les commandes</a>
+    </header>
+    <p class="card__hint">Les plus urgentes d'abord, puis par date de livraison.</p>
+
+    @if (inProgress.isLoading() && !inProgress.hasValue()) {
+      <div class="card__body"><div class="skeleton skeleton--block"></div></div>
+    } @else if (inProgress.value()?.length) {
+      <ul class="list">
+        @for (order of inProgress.value()!.slice(0, 7); track order.id) {
+          <li>
+            <a class="list__row" [routerLink]="['/orders', order.id]">
+              <app-badge kind="priority" [value]="order.priority" />
+              <span class="list__main">
+                <strong>{{ order.numero }}</strong>
+                <small>{{ order.client.nom }} · prévue le {{ order.dateLivraisonPrevue | date: 'dd/MM/yyyy' }}</small>
               </span>
               <span class="mini-progress" [title]="progress(order) + ' %'">
                 <span [style.width.%]="progress(order)"></span>
@@ -96,7 +126,7 @@
         }
       </ul>
     } @else {
-      <div class="card__body empty"><p>Aucune commande pour le moment.</p></div>
+      <div class="card__body empty"><p>Aucune commande en cours.</p></div>
     }
   </section>
 </div>

@@ -1,10 +1,13 @@
 package com.example.textile.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public record UpdateProductRequest(
         @NotBlank(message = "Le nom est obligatoire")
+        @Size(max = 150, message = "Le nom ne doit pas depasser 150 caracteres")
         String nom,
 
+        @Size(max = 255, message = "La description ne doit pas depasser 255 caracteres")
         String description
 ) {}

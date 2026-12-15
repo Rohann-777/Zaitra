@@ -15,18 +15,21 @@ import com.example.textile.repository.OrderNumberSequenceRepository;
 import com.example.textile.repository.OrderRepository;
 import com.example.textile.repository.ProductRepository;
 import com.example.textile.service.OrderService;
+import com.example.textile.util.DelaiCalculator;
 import com.example.textile.util.OrderSpecifications;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.validation.annotation.Validated;
 
 import java.time.LocalDate;
 import java.time.Year;
 import java.util.List;
 
 @Service
+@Validated // valide les parametres annotes @Valid dans l'interface
 public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
@@ -64,6 +67,8 @@ public class OrderServiceImpl implements OrderService {
         }
 
         initialiserEtapesProduction(order);
+        // Planification : date de fin prevue de chaque etape, jusqu'a la livraison prevue
+        DelaiCalculator.planifier(order, LocalDate.now());
 
         Order saved = orderRepository.save(order);
         return orderMapper.toResponse(saved);
@@ -85,7 +90,7 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(readOnly = true)
     public List<ProductionStepResponse> getProductionSteps(Long orderId) {
         Order order = getOrderEntityOrThrow(orderId);
-        return orderMapper.toStepResponses(order.getSteps());
+        return orderMapper.toStepResponses(order);
     }
 
     @Override
@@ -111,9 +116,14 @@ public class OrderServiceImpl implements OrderService {
             throw new InvalidOperationException("Impossible de modifier une commande annulee");
         }
 
+        boolean dateModifiee = !request.dateLivraisonPrevue().equals(order.getDateLivraisonPrevue());
         order.setDateLivraisonPrevue(request.dateLivraisonPrevue());
         order.setPriority(request.priority());
-        return orderMapper.toResponse(order);
+        if (dateModifiee) {
+            // Nouvelle echeance : on replanifie les etapes qui n'ont pas encore demarre
+            DelaiCalculator.planifier(order, LocalDate.now());
+        }
+        return orderMapper.toResponse(orderRepository.save(order));
     }
 
     @Override

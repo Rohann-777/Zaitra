@@ -1,12 +1,19 @@
 package com.example.textile.mapper;
 
-import java.util.List;
-import com.example.textile.dto.response.*;
-import com.example.textile.entity.*;
+import com.example.textile.dto.response.OrderLineResponse;
+import com.example.textile.dto.response.OrderResponse;
+import com.example.textile.dto.response.ProductionStepResponse;
+import com.example.textile.dto.response.QualityControlResponse;
+import com.example.textile.entity.Order;
+import com.example.textile.entity.OrderLine;
+import com.example.textile.entity.ProductionStep;
+import com.example.textile.entity.QualityControl;
+import com.example.textile.entity.StepStatus;
+import com.example.textile.util.DelaiCalculator;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 @Component
 public class OrderMapper {
@@ -20,12 +27,10 @@ public class OrderMapper {
     }
 
     public OrderResponse toResponse(Order order) {
+        LocalDate today = LocalDate.now();
+
         List<OrderLineResponse> lignes = order.getLignes().stream()
                 .map(this::toLineResponse)
-                .toList();
-
-        List<ProductionStepResponse> steps = order.getSteps().stream()
-                .map(this::toStepResponse)
                 .toList();
 
         QualityControlResponse qualityControlResponse = order.getQualityControl() != null
@@ -42,10 +47,21 @@ public class OrderMapper {
                 order.getPriority(),
                 order.getStatus(),
                 lignes,
-                steps,
+                toStepResponses(order),
                 qualityControlResponse,
-                calculerRetardEnJours(order)
+                DelaiCalculator.retardEnJours(order, today),
+                DelaiCalculator.dureePrevueJours(order),
+                DelaiCalculator.dureeReelleJours(order, today),
+                DelaiCalculator.datePrevisionnelleLivraison(order, today),
+                DelaiCalculator.retardPrevisionnelJours(order, today),
+                DelaiCalculator.risqueRetard(order, today),
+                DelaiCalculator.quantiteCommandee(order)
         );
+    }
+
+    public List<ProductionStepResponse> toStepResponses(Order order) {
+        LocalDate today = LocalDate.now();
+        return order.getSteps().stream().map(step -> toStepResponse(order, step, today)).toList();
     }
 
     private OrderLineResponse toLineResponse(OrderLine line) {
@@ -59,12 +75,13 @@ public class OrderMapper {
                 line.getQuantiteProduite()
         );
     }
-    
-    public List<ProductionStepResponse> toStepResponses(List<ProductionStep> steps) {
-        return steps.stream().map(this::toStepResponse).toList();
-    }
-    
-    private ProductionStepResponse toStepResponse(ProductionStep step) {
+
+    private ProductionStepResponse toStepResponse(Order order, ProductionStep step, LocalDate today) {
+        Integer attendue = DelaiCalculator.quantiteAttendue(order, step);
+        // Ecart = pieces perdues a l'etape (ex : 500 coupees -> 480 cousues : ecart de 20 a la couture)
+        Integer ecart = step.getStatus() == StepStatus.TERMINEE && attendue != null
+                ? attendue - step.getQuantiteTraitee()
+                : null;
         return new ProductionStepResponse(
                 step.getId(),
                 step.getType(),
@@ -74,7 +91,10 @@ public class OrderMapper {
                 step.getDateFinPrevue(),
                 step.getDateFinReelle(),
                 step.getCommentaire(),
-                step.getQuantiteTraitee()
+                step.getQuantiteTraitee(),
+                attendue,
+                ecart,
+                DelaiCalculator.retardEtape(step, today)
         );
     }
 
@@ -86,16 +106,5 @@ public class OrderMapper {
                 qualityControl.getControleur(),
                 qualityControl.getCommentaire()
         );
-    }
-
-    // Retard = ecart entre aujourd'hui (ou la date de livraison reelle si deja livree)
-    // et la date de livraison prevue. Negatif ou nul = pas de retard.
-    private long calculerRetardEnJours(Order order) {
-        LocalDate reference = order.getDateLivraisonReelle() != null
-                ? order.getDateLivraisonReelle()
-                : LocalDate.now();
-
-        long ecart = ChronoUnit.DAYS.between(order.getDateLivraisonPrevue(), reference);
-        return Math.max(ecart, 0);
     }
 }

@@ -2118,6 +2118,52 @@ textarea {
   margin-top: 0.15rem;
   color: var(--text-secondary);
 }
+.banner--warning {
+  background: var(--warning-soft);
+  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+  color: var(--text);
+}
+.banner--warning > app-icon {
+  color: var(--warning);
+}
+.risk-chip {
+  display: inline-block;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.card__subheader {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.75rem 1.35rem 0.25rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--warning);
+}
+.card__hint {
+  padding: 0.75rem 1.35rem 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.loss-chip {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
 .banner--muted {
   background: repeating-linear-gradient(135deg, var(--neutral-soft) 0 12px, var(--surface-2) 12px 24px);
   border: 1px solid var(--border-strong);
@@ -2336,16 +2382,34 @@ textarea {
   background: #0b1026;
   color: #fff;
 }
-/* Aurore : trois halos qui derivent lentement */
+/* Photo de l'atelier en fond. Source basse definition (428 px) : un leger flou
+   et le voile de marque au-dessus evitent l'aspect pixelise et gardent le texte lisible. */
+.login__photo {
+  position: absolute;
+  inset: -12px;
+  z-index: -3;
+  background: url('/images/atelier.jpg') center / cover no-repeat;
+  filter: blur(2px) saturate(0.85);
+  transform: scale(1.04);
+  animation: photo-zoom 30s ease-in-out infinite alternate;
+}
+@keyframes photo-zoom {
+  to {
+    transform: scale(1.12) translate(-1.5%, -1%);
+  }
+}
+/* Aurore : voile degrade bleu nuit / violet / cyan, qui derive lentement */
 .login__aurora {
   position: absolute;
   inset: -20%;
   z-index: -2;
   background:
-    radial-gradient(40% 45% at 25% 30%, rgb(79 70 229 / 75%), transparent 70%),
-    radial-gradient(38% 40% at 75% 25%, rgb(124 58 237 / 70%), transparent 70%),
-    radial-gradient(35% 38% at 65% 80%, rgb(34 211 238 / 38%), transparent 70%),
-    linear-gradient(160deg, #0b1026, #151448 60%, #1d1350);
+    radial-gradient(40% 45% at 25% 30%, rgb(79 70 229 / 55%), transparent 70%),
+    radial-gradient(38% 40% at 75% 25%, rgb(124 58 237 / 50%), transparent 70%),
+    radial-gradient(35% 38% at 65% 80%, rgb(34 211 238 / 28%), transparent 70%),
+    /* assombrit le bas, ou se trouvent l'accroche et les points cles */
+    linear-gradient(to top, rgb(9 12 30 / 60%), transparent 55%),
+    linear-gradient(160deg, rgb(11 16 38 / 86%), rgb(21 20 72 / 74%) 55%, rgb(29 19 80 / 88%));
   filter: blur(10px);
   animation: aurora 22s ease-in-out infinite alternate;
 }
@@ -2379,8 +2443,21 @@ textarea {
       160px 0;
   }
 }
+.login__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
 .login__visual .logo {
   animation: fade-up 0.6s var(--ease) both;
+}
+/* Illustration animee de la chaine de production, sous le logo */
+app-production-line.login__illustration {
+  width: 320px;
+  margin-top: 0.4rem;
+  animation: fade-up 0.7s 0.2s var(--ease) both;
+  filter: drop-shadow(0 10px 18px rgb(8 10 30 / 45%));
 }
 .login__pitch {
   max-width: 520px;

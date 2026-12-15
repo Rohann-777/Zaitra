@@ -165,14 +165,24 @@ export class OrderApi {
     return this.http.get<Order[]>('/api/orders/delayed');
   }
 
-  // --- Workflow de production ---
-
-  startProduction(id: number, responsable: string): Observable<Order> {
-    return this.http.post<Order>(`/api/orders/${id}/production/start`, { responsable });
+  /** Commandes en cours, les plus urgentes d'abord (tableau de bord) */
+  inProgress(): Observable<Order[]> {
+    return this.http.get<Order[]>('/api/orders/in-progress');
   }
 
-  startStep(id: number, step: StepType, responsable: string): Observable<Order> {
-    return this.http.post<Order>(`/api/orders/${id}/production/steps/${step}/start`, { responsable });
+  /** Commandes pas encore en retard mais susceptibles de l'etre */
+  atRisk(): Observable<Order[]> {
+    return this.http.get<Order[]>('/api/orders/at-risk');
+  }
+
+  // --- Workflow de production ---
+
+  startProduction(id: number, responsable: string, dateFinPrevue: string | null = null): Observable<Order> {
+    return this.http.post<Order>(`/api/orders/${id}/production/start`, { responsable, dateFinPrevue });
+  }
+
+  startStep(id: number, step: StepType, responsable: string, dateFinPrevue: string | null = null): Observable<Order> {
+    return this.http.post<Order>(`/api/orders/${id}/production/steps/${step}/start`, { responsable, dateFinPrevue });
   }
 
   completeStep(id: number, step: StepType, body: CompleteStepRequest): Observable<Order> {

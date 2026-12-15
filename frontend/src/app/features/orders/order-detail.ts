@@ -59,6 +59,8 @@ export class OrderDetail {
   protected readonly busy = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
   protected readonly responsable = signal(this.auth.user()?.username ?? '');
+  /** Fin prevue saisie au demarrage d'une etape ; vide = garder le planning automatique */
+  protected readonly dateFinPrevue = signal('');
   protected readonly quantite = signal<number | null>(null);
   protected readonly commentaire = signal('');
   protected readonly qcResult = signal<QualityResult>('CONFORME');
@@ -77,6 +79,8 @@ export class OrderDetail {
     return {
       pieces: orderTotalQuantity(o),
       produced: orderProducedQuantity(o),
+      // Pieces perdues sur l'ensemble des etapes terminees (ex : 500 -> 480 -> 450 : 50)
+      losses: o.steps.reduce((sum, s) => sum + (s.ecart ?? 0), 0),
       amount: orderTotalAmount(o),
       progress: orderProgress(o),
     };
@@ -146,15 +150,9 @@ export class OrderDetail {
     return nodes;
   });
 
-  /** Quantite maximale saisissable pour terminer une etape (regles du back-end). */
+  /** Quantite maximale saisissable pour terminer une etape (calculee par le back-end). */
   protected maxQuantity(step: ProductionStep): number {
-    const o = this.order.value()!;
-    const index = STEP_TYPES.indexOf(step.type);
-    if (index > 0) {
-      const previous = o.steps.find((s) => s.type === STEP_TYPES[index - 1]);
-      return previous?.quantiteTraitee ?? 0;
-    }
-    return orderTotalQuantity(o);
+    return step.quantiteAttendue ?? orderTotalQuantity(this.order.value()!);
   }
 
   protected canStartProduction(step: ProductionStep, order: Order): boolean {
@@ -168,13 +166,17 @@ export class OrderDetail {
   // --- Actions du workflow ---
 
   protected startProduction(): void {
-    this.run('start', this.api.startProduction(this.orderId(), this.responsable().trim()), 'Production démarrée.');
+    this.run(
+      'start',
+      this.api.startProduction(this.orderId(), this.responsable().trim(), this.dateFinPrevue() || null),
+      'Production démarrée.',
+    );
   }
 
   protected startStep(step: StepType): void {
     this.run(
       'start',
-      this.api.startStep(this.orderId(), step, this.responsable().trim()),
+      this.api.startStep(this.orderId(), step, this.responsable().trim(), this.dateFinPrevue() || null),
       `Étape ${STEP_TYPE_LABELS[step]} démarrée.`,
     );
   }
@@ -284,6 +286,7 @@ export class OrderDetail {
         this.busy.set(null);
         this.quantite.set(null);
         this.commentaire.set('');
+        this.dateFinPrevue.set('');
         this.qcCommentaire.set('');
         this.notifications.success(success);
         after?.();

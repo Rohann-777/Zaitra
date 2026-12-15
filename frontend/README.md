@@ -73,6 +73,12 @@ src/app/
 | `DELETE /api/orders/{id}` | commande `CREEE` uniquement ; sinon il faut l'annuler (422) | ADMIN, MANAGER |
 | `DELETE /api/clients/{id}` | refusé si le client a des commandes (409) | ADMIN, MANAGER |
 | `DELETE /api/products/{id}` | refusé si le produit figure dans une commande (409) | ADMIN, MANAGER |
+| `GET /api/orders/in-progress` | commandes ni livrées ni annulées, les plus urgentes d'abord | tous |
+| `GET /api/orders/at-risk` | pas encore en retard mais susceptibles de l'être (prévision ou contrôle non conforme) | tous |
+
+Chaque commande renvoie aussi ses délais calculés (`dureePrevueJours`, `dureeReelleJours`,
+`datePrevisionnelleLivraison`, `retardPrevisionnelJours`, `risqueRetard`), et chaque étape sa fin prévue
+(planning automatique), sa `quantiteAttendue`, son `ecart` (pièces perdues) et son `retardEnJours`.
 
 Les numéros de commande proviennent d'un compteur persistant par année (`order_number_sequences`) :
 un numéro n'est jamais réattribué, même après suppression d'une commande.

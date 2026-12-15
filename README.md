@@ -56,7 +56,7 @@ Authentification HTTP Basic, préfixe `/api`.
 |---|---|
 | Clients | `GET/POST /clients` (`?search=`), `GET/PUT/DELETE /clients/{id}` |
 | Produits | `GET/POST /products` (`?search=`), `GET/PUT/DELETE /products/{id}` |
-| Commandes | `GET/POST /orders` (`?status=&priority=&search=`), `GET/PUT/DELETE /orders/{id}`, `PUT /orders/{id}/lignes`, `POST /orders/{id}/cancel`, `GET /orders/delayed` |
+| Commandes | `GET/POST /orders` (`?status=&priority=&search=`), `GET/PUT/DELETE /orders/{id}`, `PUT /orders/{id}/lignes`, `POST /orders/{id}/cancel`, `GET /orders/delayed`, `GET /orders/in-progress`, `GET /orders/at-risk` |
 | Production | `GET /orders/{id}/production`, `POST /orders/{id}/production/start`, `POST /orders/{id}/production/steps/{step}/start`, `POST /orders/{id}/production/steps/{step}/complete` |
 | Qualité / livraison | `POST /orders/{id}/quality-control`, `POST /orders/{id}/delivery` |
 | Divers | `GET /auth/me`, `GET /statistics` |

@@ -3,14 +3,15 @@ package com.example.textile.service;
 import com.example.textile.dto.request.CreateClientRequest;
 import com.example.textile.dto.request.UpdateClientRequest;
 import com.example.textile.dto.response.ClientResponse;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface ClientService {
 
-    ClientResponse createClient(CreateClientRequest request);
+    ClientResponse createClient(@Valid CreateClientRequest request);
 
-    ClientResponse updateClient(Long id, UpdateClientRequest request);
+    ClientResponse updateClient(Long id, @Valid UpdateClientRequest request);
 
     ClientResponse getClient(Long id);
 

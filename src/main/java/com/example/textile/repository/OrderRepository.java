@@ -17,6 +17,7 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
     long countByStatus(OrderStatus status);
     long countByPriority(Priority priority);
     boolean existsByClientId(Long clientId);
+    List<Order> findByStatusNotIn(List<OrderStatus> statuts);
     // Numeros au format CMD-AAAA-NNNN (zero-padded) : l'ordre alphabetique suit l'ordre numerique
     Optional<Order> findTopByNumeroStartingWithOrderByNumeroDesc(String prefix);
 }

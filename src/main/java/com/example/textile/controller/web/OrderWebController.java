@@ -19,6 +19,9 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
 import java.util.List;
 
 @Controller
@@ -57,7 +60,15 @@ public class OrderWebController {
     @GetMapping("/delayed")
     public String delayed(Model model) {
         model.addAttribute("orders", workflowService.listDelayedOrders());
+        model.addAttribute("atRisk", workflowService.listAtRiskOrders());
         return "orders/delayed";
+    }
+
+    /** Commandes en cours (ni livrees ni annulees), les plus urgentes d'abord. */
+    @GetMapping("/in-progress")
+    public String inProgress(Model model) {
+        model.addAttribute("orders", workflowService.listInProgressOrders());
+        return "orders/in-progress";
     }
 
     @GetMapping("/new")
@@ -97,14 +108,16 @@ public class OrderWebController {
     }
 
     @PostMapping("/{id}/workflow/start")
-    public String startProduction(@PathVariable Long id, @RequestParam String responsable) {
-        workflowService.startProduction(id, new StartStepRequest(responsable));
+    public String startProduction(@PathVariable Long id, @RequestParam String responsable,
+                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFinPrevue) {
+        workflowService.startProduction(id, new StartStepRequest(responsable, dateFinPrevue));
         return "redirect:/orders/" + id;
     }
 
     @PostMapping("/{id}/workflow/steps/{step}/start")
-    public String startStep(@PathVariable Long id, @PathVariable StepType step, @RequestParam String responsable) {
-        workflowService.startStep(id, step, new StartStepRequest(responsable));
+    public String startStep(@PathVariable Long id, @PathVariable StepType step, @RequestParam String responsable,
+                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFinPrevue) {
+        workflowService.startStep(id, step, new StartStepRequest(responsable, dateFinPrevue));
         return "redirect:/orders/" + id;
     }
 

@@ -25,7 +25,10 @@ public class DashboardController {
         model.addAttribute("pretesLivraison", orderService.countOrdersByStatus(OrderStatus.PRETE_LIVRAISON));
         model.addAttribute("livrees", orderService.countOrdersByStatus(OrderStatus.LIVREE));
         model.addAttribute("nonConformes", orderService.countOrdersByStatus(OrderStatus.NON_CONFORME));
+        // Listes deja triees par priorite (tres urgentes d'abord) par la couche service
+        model.addAttribute("commandesEnCours", workflowService.listInProgressOrders());
         model.addAttribute("commandesEnRetard", workflowService.listDelayedOrders());
+        model.addAttribute("commandesARisque", workflowService.listAtRiskOrders());
         return "dashboard";
     }
 }

@@ -31,9 +31,10 @@ export class Dashboard {
 
   protected readonly stats = rxResource({ stream: () => this.statsApi.get() });
   protected readonly delayed = rxResource({ stream: () => this.orderApi.delayed() });
-  protected readonly recent = rxResource({
-    stream: () => this.orderApi.list({ size: 6, sort: 'id,desc' }),
-  });
+  /** Commandes en cours, deja triees par le back-end : les plus urgentes d'abord */
+  protected readonly inProgress = rxResource({ stream: () => this.orderApi.inProgress() });
+  /** Commandes pas encore en retard mais susceptibles de l'etre */
+  protected readonly atRisk = rxResource({ stream: () => this.orderApi.atRisk() });
 
   protected readonly progress = orderProgress;
 

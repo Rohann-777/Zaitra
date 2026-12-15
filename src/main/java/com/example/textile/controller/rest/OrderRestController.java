@@ -76,9 +76,22 @@ public class OrderRestController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Commandes dont la date prevue est depassee, les plus urgentes d'abord. */
     @GetMapping("/delayed")
     public ResponseEntity<List<OrderResponse>> delayed() {
         return ResponseEntity.ok(workflowService.listDelayedOrders());
+    }
+
+    /** Commandes en cours (ni livrees ni annulees), les plus urgentes d'abord : tableau de bord de production. */
+    @GetMapping("/in-progress")
+    public ResponseEntity<List<OrderResponse>> inProgress() {
+        return ResponseEntity.ok(workflowService.listInProgressOrders());
+    }
+
+    /** Commandes pas encore en retard mais susceptibles d'etre livrees en retard. */
+    @GetMapping("/at-risk")
+    public ResponseEntity<List<OrderResponse>> atRisk() {
+        return ResponseEntity.ok(workflowService.listAtRiskOrders());
     }
 
     @GetMapping("/{id}/production")

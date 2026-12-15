@@ -5,11 +5,12 @@ import { AuthService } from '../../core/auth.service';
 import { apiErrorMessage } from '../../core/api-error';
 import { Icon } from '../../shared/icon';
 import { Logo } from '../../shared/logo';
+import { ProductionLine } from '../../shared/production-line';
 import { ThemeToggle } from '../../shared/theme-toggle';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, Icon, Logo, ThemeToggle],
+  imports: [ReactiveFormsModule, Icon, Logo, ThemeToggle, ProductionLine],
   templateUrl: './login.html',
 })
 export class Login {

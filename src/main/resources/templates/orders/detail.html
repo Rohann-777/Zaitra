@@ -10,17 +10,38 @@
         <span class="badge badge-lg" th:text="${order.status}">STATUT</span>
     </div>
 
+    <p class="alert alert-error" th:if="${order.risqueRetard and order.retardEnJours == 0}">
+        Attention : cette commande risque d'etre livree en retard
+        <span th:if="${order.datePrevisionnelleLivraison != null}"
+              th:text="'(livraison estimee le ' + ${order.datePrevisionnelleLivraison} + ', soit ' + ${order.retardPrevisionnelJours} + ' jour(s) apres la date prevue).'"></span>
+        <span th:if="${order.datePrevisionnelleLivraison == null}">(livraison bloquee).</span>
+    </p>
+
     <section class="detail-block">
         <h2>Informations generales</h2>
         <table class="info-table">
             <tr><th>Client</th><td th:text="${order.client.nom}">Client</td></tr>
+            <tr><th>Priorite</th><td th:text="${order.priority}">NORMALE</td></tr>
+            <tr><th>Pieces commandees</th><td th:text="${order.quantiteCommandee}">0</td></tr>
             <tr><th>Date de commande</th><td th:text="${order.dateCommande}">2026-01-01</td></tr>
             <tr><th>Date de livraison prevue</th><td th:text="${order.dateLivraisonPrevue}">2026-01-15</td></tr>
             <tr><th>Date de livraison reelle</th>
                 <td th:text="${order.dateLivraisonReelle != null} ? ${order.dateLivraisonReelle} : '-'">-</td></tr>
-            <tr><th>Priorite</th><td th:text="${order.priority}">NORMALE</td></tr>
-            <tr><th>Retard</th>
+        </table>
+    </section>
+
+    <section class="detail-block">
+        <h2>Delais</h2>
+        <table class="info-table">
+            <tr><th>Duree prevue</th><td th:text="${order.dureePrevueJours} + ' jour(s)'">0</td></tr>
+            <tr><th th:text="${order.dateLivraisonReelle != null} ? 'Duree reelle' : 'Duree ecoulee'">Duree reelle</th>
+                <td th:text="${order.dureeReelleJours} + ' jour(s)'">0</td></tr>
+            <tr><th>Livraison previsionnelle</th>
+                <td th:text="${order.datePrevisionnelleLivraison != null} ? ${order.datePrevisionnelleLivraison} : 'impossible en l\'etat'">-</td></tr>
+            <tr><th>Retard constate</th>
                 <td th:text="${order.retardEnJours > 0} ? (${order.retardEnJours} + ' jour(s)') : 'Aucun'">Aucun</td></tr>
+            <tr><th>Retard prevu</th>
+                <td th:text="${order.retardPrevisionnelJours > 0} ? (${order.retardPrevisionnelJours} + ' jour(s)') : 'Aucun'">Aucun</td></tr>
         </table>
     </section>
 
@@ -50,32 +71,41 @@
                 <h3 th:text="${step.type}">COUPE</h3>
                 <span class="badge" th:text="${step.status}">EN_ATTENTE</span>
 
-                <div th:if="${step.responsable != null}" class="step-info">
-                    <p>Responsable : <span th:text="${step.responsable}"></span></p>
+                <div class="step-info">
+                    <p th:if="${step.dateFinPrevue != null}">Fin prevue : <span th:text="${step.dateFinPrevue}"></span>
+                        <strong th:if="${step.retardEnJours > 0}" th:text="' (retard : ' + ${step.retardEnJours} + ' j)'"></strong></p>
+                    <p th:if="${step.responsable != null}">Responsable : <span th:text="${step.responsable}"></span></p>
                     <p th:if="${step.dateDebut != null}">Debut : <span th:text="${step.dateDebut}"></span></p>
-                    <p th:if="${step.dateFinReelle != null}">Fin : <span th:text="${step.dateFinReelle}"></span></p>
-                    <p th:if="${step.status.name() == 'TERMINEE'}">Quantite traitee : <span th:text="${step.quantiteTraitee}"></span></p>
+                    <p th:if="${step.dateFinReelle != null}">Fin reelle : <span th:text="${step.dateFinReelle}"></span></p>
+                    <p th:if="${step.quantiteAttendue != null and step.status.name() != 'TERMINEE'}">
+                        Quantite disponible : <span th:text="${step.quantiteAttendue}"></span></p>
+                    <p th:if="${step.status.name() == 'TERMINEE'}">Quantite traitee :
+                        <span th:text="${step.quantiteTraitee} + ' / ' + ${step.quantiteAttendue}"></span>
+                        <strong th:if="${step.ecart != null and step.ecart > 0}" th:text="' (' + ${step.ecart} + ' piece(s) perdue(s))'"></strong></p>
                     <p th:if="${step.commentaire != null}">Commentaire : <span th:text="${step.commentaire}"></span></p>
                 </div>
 
                 <form th:if="${step.type.name() == 'COUPE' and step.status.name() == 'EN_ATTENTE' and order.status.name() == 'CREEE'}"
                       th:action="@{/orders/{id}/workflow/start(id=${order.id})}" method="post" class="inline-form">
-                    <input type="text" name="responsable" placeholder="Responsable" required>
+                    <input type="text" name="responsable" placeholder="Responsable" required maxlength="100">
+                    <label>Fin prevue <input type="date" name="dateFinPrevue" th:value="${step.dateFinPrevue}"></label>
                     <button type="submit" class="btn">Demarrer la production</button>
                 </form>
 
                 <form th:if="${step.status.name() == 'AUTORISEE'}"
                       th:action="@{/orders/{id}/workflow/steps/{step}/start(id=${order.id}, step=${step.type})}"
                       method="post" class="inline-form">
-                    <input type="text" name="responsable" placeholder="Responsable" required>
+                    <input type="text" name="responsable" placeholder="Responsable" required maxlength="100">
+                    <label>Fin prevue <input type="date" name="dateFinPrevue" th:value="${step.dateFinPrevue}"></label>
                     <button type="submit" class="btn">Demarrer cette etape</button>
                 </form>
 
                 <form th:if="${step.status.name() == 'EN_COURS'}"
                       th:action="@{/orders/{id}/workflow/steps/{step}/complete(id=${order.id}, step=${step.type})}"
                       method="post" class="inline-form">
-                    <input type="number" name="quantiteTraitee" placeholder="Quantite traitee" required>
-                    <input type="text" name="commentaire" placeholder="Commentaire (optionnel)">
+                    <input type="number" name="quantiteTraitee" placeholder="Quantite traitee" required min="1"
+                           th:max="${step.quantiteAttendue}">
+                    <input type="text" name="commentaire" placeholder="Commentaire (optionnel)" maxlength="1000">
                     <button type="submit" class="btn">Terminer cette etape</button>
                 </form>
             </div>
@@ -97,8 +127,8 @@
                 <option value="CONFORME">CONFORME</option>
                 <option value="NON_CONFORME">NON_CONFORME</option>
             </select>
-            <input type="text" name="controleur" placeholder="Controleur" required>
-            <input type="text" name="commentaire" placeholder="Commentaire (optionnel)">
+            <input type="text" name="controleur" placeholder="Controleur" required maxlength="100">
+            <input type="text" name="commentaire" placeholder="Commentaire (optionnel)" maxlength="1000">
             <button type="submit" class="btn">Enregistrer le controle</button>
         </form>
 
@@ -119,7 +149,10 @@
         <p th:if="${order.status.name() == 'NON_CONFORME'}">
             Commande non conforme : la livraison est bloquee.
         </p>
-        <p th:if="${order.status.name() != 'LIVREE' and order.status.name() != 'PRETE_LIVRAISON' and order.status.name() != 'NON_CONFORME'}">
+        <p th:if="${order.status.name() == 'ANNULEE'}">
+            Commande annulee : pas de livraison.
+        </p>
+        <p th:if="${order.status.name() != 'LIVREE' and order.status.name() != 'PRETE_LIVRAISON' and order.status.name() != 'NON_CONFORME' and order.status.name() != 'ANNULEE'}">
             La commande n'est pas encore prete a etre livree.
         </p>
     </section>

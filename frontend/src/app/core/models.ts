@@ -62,6 +62,12 @@ export interface ProductionStep {
   dateFinReelle: string | null;
   commentaire: string | null;
   quantiteTraitee: number | null;
+  /** Quantite disponible en entree (commandee pour la coupe, sinon sortie de l'etape precedente) */
+  quantiteAttendue: number | null;
+  /** Pieces perdues a l'etape (attendue - traitee), une fois terminee */
+  ecart: number | null;
+  /** Retard de l'etape sur sa fin prevue */
+  retardEnJours: number;
 }
 
 export interface QualityControl {
@@ -84,7 +90,16 @@ export interface Order {
   lignes: OrderLine[];
   steps: ProductionStep[];
   qualityControl: QualityControl | null;
+  /** Retard constate (jours depasses) */
   retardEnJours: number;
+  dureePrevueJours: number;
+  /** Duree reelle si livree, sinon duree ecoulee */
+  dureeReelleJours: number;
+  /** Livraison estimee d'apres l'avancement ; null si impossible (non conforme, annulee) */
+  datePrevisionnelleLivraison: string | null;
+  retardPrevisionnelJours: number;
+  risqueRetard: boolean;
+  quantiteCommandee: number;
 }
 
 export interface Statistics {

@@ -18,5 +18,20 @@ public record OrderResponse(
         List<OrderLineResponse> lignes,
         List<ProductionStepResponse> steps,
         QualityControlResponse qualityControl,
-        long retardEnJours
+
+        // --- Delais (calcules, cf. util.DelaiCalculator) ---
+        /** Retard constate : jours depasses par rapport a la date prevue (0 si aucun). */
+        long retardEnJours,
+        /** Duree prevue : date de commande -> date de livraison prevue. */
+        long dureePrevueJours,
+        /** Duree reelle : date de commande -> livraison reelle (ou aujourd'hui si pas encore livree). */
+        long dureeReelleJours,
+        /** Date de livraison estimee d'apres l'avancement ; null si livraison impossible (non conforme, annulee). */
+        LocalDate datePrevisionnelleLivraison,
+        /** Retard prevu : jours entre la date prevue et la date previsionnelle (0 si dans les temps). */
+        long retardPrevisionnelJours,
+        /** Vrai si la commande risque d'etre (ou est deja) livree en retard. */
+        boolean risqueRetard,
+        /** Total des pieces commandees (toutes lignes). */
+        int quantiteCommandee
 ) {}

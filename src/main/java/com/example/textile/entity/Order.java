@@ -36,11 +36,19 @@ public class Order {
     @Column(nullable = false)
     private OrderStatus status;
 
+    // Ordre garanti au chargement (sinon la base peut renvoyer les lignes / etapes dans n'importe quel ordre)
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
     private List<OrderLine> lignes = new ArrayList<>();
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
     private List<ProductionStep> steps = new ArrayList<>();
+
+    // Verrouillage optimiste : deux operations simultanees sur la meme commande
+    // (ex : deux operateurs qui terminent la meme etape) ne peuvent pas s'ecraser.
+    @Version
+    private Long version;
 
     @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private QualityControl qualityControl;
@@ -57,6 +65,8 @@ public class Order {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public Long getVersion() { return version; }
 
     public String getNumero() { return numero; }
     public void setNumero(String numero) { this.numero = numero; }

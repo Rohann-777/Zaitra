@@ -45,6 +45,24 @@
     </div>
   }
 
+  <!-- Risque de retard (pas encore en retard, mais l'avancement laisse prevoir un depassement) -->
+  @if (o.risqueRetard && o.retardEnJours === 0) {
+    <div class="banner banner--warning">
+      <app-icon name="alert" />
+      <div>
+        <strong>Risque de livraison en retard</strong>
+        @if (o.datePrevisionnelleLivraison) {
+          <p>
+            D'après l'avancement, la livraison est estimée au {{ o.datePrevisionnelleLivraison | date: 'dd/MM/yyyy' }},
+            soit {{ o.retardPrevisionnelJours }} jour(s) après la date prévue.
+          </p>
+        } @else {
+          <p>La livraison est bloquée en l'état (contrôle qualité non conforme).</p>
+        }
+      </div>
+    </div>
+  }
+
   @if (editing()) {
     <section class="card card--highlight">
       <header class="card__header"><h2>Modifier la commande</h2></header>
@@ -110,12 +128,31 @@
                 <app-badge kind="step" [value]="step.status" />
               </header>
 
-              @if (step.responsable || step.dateDebut) {
+              @if (step.responsable || step.dateDebut || step.dateFinPrevue) {
                 <dl class="step__meta">
+                  @if (step.dateFinPrevue) {
+                    <div>
+                      <dt>Fin prévue</dt>
+                      <dd [class.text-danger]="step.retardEnJours > 0">
+                        {{ step.dateFinPrevue | date: 'dd/MM/yyyy' }}
+                        @if (step.retardEnJours > 0) { <span class="delay-chip">+{{ step.retardEnJours }} j</span> }
+                      </dd>
+                    </div>
+                  }
                   @if (step.responsable) { <div><dt>Responsable</dt><dd>{{ step.responsable }}</dd></div> }
                   @if (step.dateDebut) { <div><dt>Début</dt><dd>{{ step.dateDebut | date: 'dd/MM/yyyy' }}</dd></div> }
-                  @if (step.dateFinReelle) { <div><dt>Fin</dt><dd>{{ step.dateFinReelle | date: 'dd/MM/yyyy' }}</dd></div> }
-                  @if (step.status === 'TERMINEE') { <div><dt>Quantité traitée</dt><dd>{{ step.quantiteTraitee | number }}</dd></div> }
+                  @if (step.dateFinReelle) { <div><dt>Fin réelle</dt><dd>{{ step.dateFinReelle | date: 'dd/MM/yyyy' }}</dd></div> }
+                  @if (step.status === 'TERMINEE') {
+                    <div>
+                      <dt>Quantité traitée</dt>
+                      <dd>
+                        {{ step.quantiteTraitee | number }} / {{ step.quantiteAttendue | number }}
+                        @if (step.ecart) { <span class="loss-chip">−{{ step.ecart | number }} perdue(s)</span> }
+                      </dd>
+                    </div>
+                  } @else if (step.quantiteAttendue !== null && step.status !== 'BLOQUEE') {
+                    <div><dt>Disponible</dt><dd>{{ step.quantiteAttendue | number }} pièces</dd></div>
+                  }
                 </dl>
               }
               @if (step.commentaire) {
@@ -125,8 +162,12 @@
               <!-- Demarrer la production (COUPE) -->
               @if (canStartProduction(step, o)) {
                 @if (auth.canOperate()) {
-                  <form class="inline-form" (ngSubmit)="startProduction()">
+                  <form class="inline-form inline-form--wrap" (ngSubmit)="startProduction()">
                     <input type="text" name="responsable" [(ngModel)]="responsable" placeholder="Responsable" required aria-label="Responsable" />
+                    <label class="field field--compact">
+                      <span class="field__label">Fin prévue (facultatif)</span>
+                      <input type="date" name="dateFinPrevue" [(ngModel)]="dateFinPrevue" [min]="today" [max]="o.dateLivraisonPrevue" />
+                    </label>
                     <button type="submit" class="btn btn--primary" [disabled]="busy() === 'start' || !responsable().trim()">
                       <app-icon name="play" [size]="14" /> Démarrer la production
                     </button>
@@ -139,8 +180,12 @@
               <!-- Demarrer une etape autorisee -->
               @if (step.status === 'AUTORISEE') {
                 @if (auth.canOperate()) {
-                  <form class="inline-form" (ngSubmit)="startStep(step.type)">
+                  <form class="inline-form inline-form--wrap" (ngSubmit)="startStep(step.type)">
                     <input type="text" name="responsable" [(ngModel)]="responsable" placeholder="Responsable" required aria-label="Responsable" />
+                    <label class="field field--compact">
+                      <span class="field__label">Fin prévue (facultatif)</span>
+                      <input type="date" name="dateFinPrevue" [(ngModel)]="dateFinPrevue" [min]="today" [max]="o.dateLivraisonPrevue" />
+                    </label>
                     <button type="submit" class="btn btn--primary" [disabled]="busy() === 'start' || !responsable().trim()">
                       <app-icon name="play" [size]="14" /> Démarrer l'étape
                     </button>
@@ -280,14 +325,25 @@
       </section>
 
       <section class="card">
-        <header class="card__header"><h2>Dates</h2></header>
+        <header class="card__header"><h2>Délais</h2></header>
         <div class="card__body">
           <dl class="kv">
             <dt>Commande</dt><dd>{{ o.dateCommande | date: 'dd/MM/yyyy' }}</dd>
             <dt>Livraison prévue</dt>
             <dd [class.text-danger]="o.retardEnJours > 0">{{ o.dateLivraisonPrevue | date: 'dd/MM/yyyy' }}</dd>
             <dt>Livraison réelle</dt><dd>{{ o.dateLivraisonReelle ? (o.dateLivraisonReelle | date: 'dd/MM/yyyy') : '—' }}</dd>
-            <dt>Retard</dt><dd>{{ o.retardEnJours > 0 ? o.retardEnJours + ' jour(s)' : 'Aucun' }}</dd>
+            @if (!o.dateLivraisonReelle && o.status !== 'ANNULEE') {
+              <dt>Livraison estimée</dt>
+              <dd [class.text-warning]="o.retardPrevisionnelJours > 0">
+                {{ o.datePrevisionnelleLivraison ? (o.datePrevisionnelleLivraison | date: 'dd/MM/yyyy') : 'Bloquée' }}
+              </dd>
+            }
+            <dt>Durée prévue</dt><dd>{{ o.dureePrevueJours }} jour(s)</dd>
+            <dt>{{ o.dateLivraisonReelle ? 'Durée réelle' : 'Durée écoulée' }}</dt><dd>{{ o.dureeReelleJours }} jour(s)</dd>
+            <dt>Retard</dt><dd [class.text-danger]="o.retardEnJours > 0">{{ o.retardEnJours > 0 ? o.retardEnJours + ' jour(s)' : 'Aucun' }}</dd>
+            @if (o.retardPrevisionnelJours > 0 && !o.dateLivraisonReelle) {
+              <dt>Retard prévu</dt><dd class="text-warning">{{ o.retardPrevisionnelJours }} jour(s)</dd>
+            }
           </dl>
         </div>
       </section>
@@ -299,6 +355,9 @@
             <dl class="kv">
               <dt>Pièces commandées</dt><dd>{{ t.pieces | number }}</dd>
               <dt>Pièces produites</dt><dd>{{ t.produced | number }}</dd>
+              @if (t.losses > 0) {
+                <dt>Pièces perdues</dt><dd class="text-danger">{{ t.losses | number }}</dd>
+              }
               <dt>Montant</dt><dd><strong>{{ t.amount | number: '1.2-2' }}</strong></dd>
               <dt>Avancement</dt><dd>{{ t.progress }} %</dd>
             </dl>
